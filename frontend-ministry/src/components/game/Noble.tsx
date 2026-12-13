@@ -68,7 +68,7 @@ export default function Noble({
         </span>
         <div className="relative flex flex-col gap-[3cqh]">
           {GEMS.filter((g) => noble.cost[g]).map((g) => (
-            <CostPip key={g} gem={g} n={noble.cost[g]} size="17cqh" square />
+            <CostPip key={g} gem={g} n={noble.cost[g]} size="14cqh" square />
           ))}
         </div>
       </div>

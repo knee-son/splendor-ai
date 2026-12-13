@@ -84,7 +84,7 @@ export default function NobleDetail({
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-300">
             {GEMS.filter((g) => noble.cost[g]).map((g) => (
               <li key={g} className="flex items-center gap-2">
-                <CostPip gem={g} n={noble.cost[g]} size={22} square />
+                <CostPip gem={g} n={noble.cost[g]} size={18} square />
                 <span>{g} engines</span>
               </li>
             ))}

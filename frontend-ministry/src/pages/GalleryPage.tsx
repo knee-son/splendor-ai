@@ -122,7 +122,7 @@ export default function GalleryPage() {
           <h2 className="mt-12 font-display text-xl tracking-widest text-gold-100">
             TIER {"I".repeat(tier)}{" "}
             <span className="text-sm text-stone-500">
-              · {["", "mines", "prospectors", "cafés"][tier]}
+              · {["", "mines", "prospectors", "establishments"][tier]}
             </span>
           </h2>
           <div className="mt-4 flex flex-wrap gap-4">

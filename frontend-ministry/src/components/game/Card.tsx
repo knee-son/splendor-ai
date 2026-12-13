@@ -84,24 +84,35 @@ export default function Card({
         className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-      {/* header band */}
-      <div className="absolute inset-x-0 top-0 flex h-[22%] items-center justify-between bg-gradient-to-b from-[#f6ecd2]/95 to-[#e6d6ae]/90 px-[7%] shadow">
+      {/* header: cream fade from the right, just behind the bonus gem */}
+      <div
+        className="absolute top-0 right-0 h-[22%] w-[65%] bg-gradient-to-l from-[#f6ecd2]/95 via-[#e6d6ae]/60 to-transparent"
+        style={{
+          maskImage: "linear-gradient(to bottom, #000 65%, transparent)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 65%, transparent)",
+        }}
+      />
+      <div className="absolute inset-x-0 top-0 flex h-[20%] items-center justify-between px-[7%]">
         <span
-          className="font-display leading-none font-black text-stone-900"
-          style={{ fontSize: "16cqh" }}
+          className="font-display leading-none font-bold text-[#f6ecd2]"
+          style={{
+            fontSize: "14cqh",
+            textShadow: "0 1px 2px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6)",
+          }}
         >
           {card.prestige || ""}
         </span>
         <img
           src={TOKEN_IMAGES[card.engine]}
           alt={card.engine}
-          className="h-[80%] object-contain drop-shadow"
+          className="object-contain drop-shadow"
+          style={{ height: "15cqh" }}
         />
       </div>
       {/* cost */}
       <div className="absolute bottom-[5%] left-[6%] flex flex-col-reverse gap-[3cqh]">
         {GEMS.filter((g) => card.cost[g]).map((g) => (
-          <CostPip key={g} gem={g} n={card.cost[g]} size="15cqh" />
+          <CostPip key={g} gem={g} n={card.cost[g]} size="12cqh" />
         ))}
       </div>
       {/* tier dots */}
