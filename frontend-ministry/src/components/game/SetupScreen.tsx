@@ -99,7 +99,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
     <div className="flex min-h-full flex-col items-center justify-center gap-8 p-8">
       <Link
         to="/"
-        className="flex items-center gap-1 text-sm text-stone-400 hover:text-gold-100"
+        className="flex items-center gap-1 font-serif text-base text-stone-400 hover:text-gold-100"
       >
         <span className="material-symbols-outlined text-base">arrow_back</span>{" "}
         back
@@ -160,7 +160,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                   <span className="font-display font-bold tracking-wider text-gold-100">
                     Seat {pos + 1} · You
                   </span>
-                  <span className="ml-auto text-xs text-stone-400">
+                  <span className="ml-auto font-serif text-sm text-stone-400 italic">
                     you move {ORDINALS[pos]}
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                   <div className="font-display text-xs tracking-widest text-stone-400">
                     SEAT {pos + 1}
                   </div>
-                  <div className="mt-0.5 text-[10px] leading-tight text-stone-500 italic">
+                  <div className="mt-0.5 font-serif text-xs leading-tight text-stone-500 italic">
                     choose difficulty
                   </div>
                 </div>

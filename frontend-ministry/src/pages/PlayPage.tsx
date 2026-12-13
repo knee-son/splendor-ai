@@ -64,7 +64,7 @@ function OverlayButton({
         e.stopPropagation();
         onClick();
       }}
-      className={`flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold tracking-wide uppercase shadow-lg transition disabled:cursor-not-allowed disabled:opacity-35 ${primary ? "bg-gold-400 text-velvet-950 hover:bg-gold-300" : "bg-velvet-950/90 text-gold-100 ring-1 ring-gold-400/50 hover:bg-velvet-800"}`}
+      className={`flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 font-display text-xs font-bold tracking-wide uppercase shadow-lg transition disabled:cursor-not-allowed disabled:opacity-35 ${primary ? "bg-gold-400 text-velvet-950 hover:bg-gold-300" : "bg-velvet-950/90 text-gold-100 ring-1 ring-gold-400/50 hover:bg-velvet-800"}`}
     >
       <span className="material-symbols-outlined text-sm">{icon}</span>
       {label}

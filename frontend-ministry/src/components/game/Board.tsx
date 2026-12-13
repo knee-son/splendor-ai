@@ -141,7 +141,7 @@ export default function Board({
                 />
                 {deckOverlay?.(tier)}
               </div>
-              <div className="text-[11px] leading-none whitespace-nowrap text-stone-400">
+              <div className="font-serif text-[13px] leading-none whitespace-nowrap text-stone-400 italic lining-nums">
                 {state.deck_counts[tier]
                   ? `${state.deck_counts[tier]} remaining`
                   : "empty"}

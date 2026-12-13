@@ -56,7 +56,7 @@ body {
 }
 
 .btn-ghost {
-  @apply rounded-xl border border-gold-500/30 px-4 py-2 text-sm font-semibold text-gold-100 transition hover:border-gold-400/70 hover:bg-gold-500/10 disabled:cursor-not-allowed disabled:opacity-40;
+  @apply rounded-xl border border-gold-500/30 px-4 py-2 font-display text-sm font-bold tracking-wider text-gold-100 transition hover:border-gold-400/70 hover:bg-gold-500/10 disabled:cursor-not-allowed disabled:opacity-40;
 }
 
 @keyframes deal-in {

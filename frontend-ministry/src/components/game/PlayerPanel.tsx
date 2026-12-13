@@ -79,7 +79,7 @@ export default function PlayerPanel({
             <SeatDot index={index} />
             {name}
           </div>
-          <div className="text-[11px] text-stone-400">
+          <div className="font-serif text-[13px] leading-snug text-stone-400 lining-nums">
             {thinking
               ? "thinking…"
               : `${player.cards.length} cards · ${tokenTotal}/10 tokens · ${player.reserved.length} reserved`}
@@ -116,7 +116,7 @@ export default function PlayerPanel({
         </div>
       </div>
       {player.nobles.length > 0 && (
-        <div className="mt-2 flex items-center gap-1 text-[11px] text-gold-300">
+        <div className="mt-2 flex items-center gap-1 font-serif text-[13px] text-gold-300">
           <span className="material-symbols-outlined text-sm">
             workspace_premium
           </span>
