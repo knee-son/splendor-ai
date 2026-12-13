@@ -1,9 +1,9 @@
 import type { State, TierKey, CoinType } from "@/types/splendor";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import NobleCard from "@/components/NobleCard";
 import EngineCard from "@/components/EngineCard";
-import EngineUnderside from "@/components/EngineUnderside";
+import EngineUnderside from "@/components/EngineBackside";
 import GemCoin from "@/components/GemCoin";
 
 interface GameProps {
@@ -19,6 +19,11 @@ export default function SplendorBoard({ gameState, isFetching }: GameProps) {
   const cardRefs = useRef<(HTMLDivElement | null)[][]>([]);
   const undersideRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  // Track dropped cards in state so React controls rendering, not raw DOM mutation
+  const [droppedCards, setDroppedCards] = useState<
+    { row: number; col: number }[]
+  >([]);
+
   const handleDragStart = (
     e: React.DragEvent<HTMLDivElement>,
     row: number,
@@ -28,16 +33,17 @@ export default function SplendorBoard({ gameState, isFetching }: GameProps) {
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    console.log("handled drop");
     e.preventDefault();
-    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-    console.log("Dragged card:", data, "Dropped on my location sir");
-    console.log(cardRefs.current);
-    const div = document.createElement("div");
-    div.className = "w-[95%]";
-    div.append(cardRefs.current[data.row][data.col]);
-    fieldRef.current.append(div);
-    // fieldRef.current.append(cardRefs.current[data.row][data.col]);
+    const data = JSON.parse(e.dataTransfer.getData("text/plain")) as {
+      row: number;
+      col: number;
+    };
+    setDroppedCards((prev) => {
+      const already = prev.some(
+        (c) => c.row === data.row && c.col === data.col,
+      );
+      return already ? prev : [...prev, data];
+    });
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -173,7 +179,19 @@ export default function SplendorBoard({ gameState, isFetching }: GameProps) {
           className="border border-red-500 h-full grid grid-cols-2"
           onDragOver={handleDragOver}
           onDrop={(e) => handleDrop(e)}
-        />
+        >
+          {droppedCards.map(({ row, col }) => {
+            const card =
+              gameState?.cards[["t3", "t2", "t1"][row] as TierKey]?.revealed[
+                col
+              ];
+            return card ? (
+              <div key={`${row}-${col}`} className="w-[95%]">
+                <EngineCard cardInfo={card} />
+              </div>
+            ) : null;
+          })}
+        </div>
       </div>
     </div>
   );

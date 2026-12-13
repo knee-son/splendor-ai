@@ -28,37 +28,49 @@ export default function NobleCard({ nobleInfo }: NobleProps) {
 
   return (
     <div
-      className="h-full aspect-square border-1 border-gray-800 rounded-lg shadow-md relative text-2xl font-semibold"
+      className="h-full aspect-square border border-gray-800 rounded-lg shadow-md relative font-semibold [container-type:size]"
       style={{
         backgroundImage: `url(${imageSrc})`,
         backgroundSize: "cover",
         backgroundPosition: "top center",
       }}
     >
-      <div className="absolute h-1/5 w-full flex justify-between items-start p-2 bg-gray-400/60 rounded-t-md">
+      <div className="absolute h-1/5 w-full flex justify-between items-start p-[4%] bg-gray-400/60 rounded-t-md">
         <div
           className="flex items-center justify-center h-full font-extrabold text-white"
-          style={{ WebkitTextStroke: "1px #111111" }}
+          style={{
+            WebkitTextStroke: "1px #111111",
+            fontSize: "clamp(0.75rem, 3cqw, 1.5rem)",
+          }}
         >
           {nobleInfo?.prestige ? nobleInfo.prestige : ""}
         </div>
       </div>
 
       {/* gem costs panel */}
-      <div className="absolute bottom-2 left-2 text-lg rounded-md">
-        <div className="flex flex-col">
+      <div className="absolute bottom-[4%] left-[6%] rounded-md">
+        <div className="flex flex-col gap-[2%]">
           {Object.entries(nobleInfo?.cost || {})
             .filter(([, amount]) => !!amount)
             .map(([gem, amount]) => {
               const gemKey = gem as GemType;
               return (
-                <div key={gemKey} className="flex items-center gap-0.5">
+                <div key={gemKey} className="flex items-center gap-[4%]">
                   <img
                     src={gemImages[gemKey]}
                     alt={gemKey}
-                    className="w-1/3 h-1/3 object-contain"
+                    className="object-contain"
+                    style={{
+                      width: "clamp(12px, 5cqw, 24px)",
+                      height: "clamp(12px, 5cqw, 24px)",
+                    }}
                   />
-                  <span className="text-sm text-white">{amount}</span>
+                  <span
+                    className="text-white font-bold leading-none"
+                    style={{ fontSize: "clamp(0.6rem, 2.5cqw, 1rem)" }}
+                  >
+                    {amount}
+                  </span>
                 </div>
               );
             })}
