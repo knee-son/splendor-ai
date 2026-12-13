@@ -257,6 +257,7 @@ export default function ArenaPage() {
           {state?.players.map((p, i) => (
             <PlayerPanel
               key={i}
+              index={i}
               player={p}
               name={names[i]}
               kind={seats[i]}

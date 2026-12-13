@@ -9,6 +9,7 @@ import {
 import Token from "./Token";
 
 interface Props {
+  index: number;
   player: Player;
   name: string;
   kind: SeatKind;
@@ -30,7 +31,8 @@ export function BonusStack({
   const s = GEM_STYLE[gem];
   return (
     <div
-      className={`flex items-center justify-center rounded-md font-display font-bold tabular-nums transition ${n ? "" : "opacity-25"}`}
+      key={n}
+      className={`animate-pop flex items-center justify-center rounded-md font-display font-bold tabular-nums transition ${n ? "" : "opacity-25"}`}
       style={{
         height: h,
         width: h * 0.78,
@@ -47,6 +49,7 @@ export function BonusStack({
 
 /** Scoreboard tile for any player. */
 export default function PlayerPanel({
+  index,
   player,
   name,
   kind,
@@ -58,6 +61,7 @@ export default function PlayerPanel({
   const tokenTotal = TOKENS.reduce((a, t) => a + player.tokens[t], 0);
   return (
     <div
+      data-fly={`panel:${index}`}
       className={`panel relative overflow-hidden px-4 py-3 transition duration-300 ${active ? "border-gold-300/70 shadow-[0_0_0_1px_rgba(233,207,122,.5),0_0_30px_-5px_rgba(233,207,122,.35)]" : ""} ${winner ? "border-gold-300" : ""}`}
     >
       {thinking && (
@@ -91,15 +95,12 @@ export default function PlayerPanel({
       >
         <div className="flex gap-1.5">
           {GEMS.map((g) => (
-            <BonusStack
-              key={g}
-              gem={g}
-              n={player.bonuses[g]}
-              h={compact ? 24 : 30}
-            />
+            <div key={g} data-fly={`bonus:${index}:${g}`}>
+              <BonusStack gem={g} n={player.bonuses[g]} h={compact ? 24 : 30} />
+            </div>
           ))}
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1" data-fly={`tokens:${index}`}>
           {TOKENS.map((t) =>
             player.tokens[t] ? (
               <Token

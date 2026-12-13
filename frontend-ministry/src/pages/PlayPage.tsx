@@ -73,7 +73,7 @@ export default function PlayPage() {
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState<Gem[]>([]);
   const [selCard, setSelCard] = useState<Selection>(null);
-  const [coachOn, setCoachOn] = useState(true);
+  const [coachOn, setCoachOn] = useState(false);
   const [advice, setAdvice] = useState<{
     key: string;
     data: CoachAdvice;
@@ -352,6 +352,7 @@ export default function PlayPage() {
           {state.players.map((p, i) => (
             <PlayerPanel
               key={i}
+              index={i}
               player={p}
               name={names[i]}
               kind={view.seats[i]}
@@ -411,6 +412,7 @@ export default function PlayPage() {
                 {TOKENS.map((t) => (
                   <button
                     key={t}
+                    data-fly={`hand-token:${t}`}
                     disabled={!discarding || !me.tokens[t]}
                     onClick={() => act({ type: "discard", gem: t })}
                     className={`rounded-full transition ${discarding && me.tokens[t] ? "cursor-pointer ring-2 ring-rose-400/70 hover:-translate-y-1" : "cursor-default"}`}
@@ -426,7 +428,10 @@ export default function PlayPage() {
               </div>
             </div>
             <div className="h-14 w-px bg-gold-500/20" />
-            <div className="flex flex-1 items-center gap-3">
+            <div
+              className="flex flex-1 items-center gap-3"
+              data-fly="hand-reserved"
+            >
               <span className="font-display text-xs tracking-widest text-stone-400">
                 RESERVED
               </span>
@@ -436,7 +441,11 @@ export default function PlayPage() {
                 </span>
               )}
               {me.reserved.map((c, i) => (
-                <div key={i} className="relative">
+                <div
+                  key={i}
+                  className="relative"
+                  data-fly={`hand-reserved:${i}`}
+                >
                   <Card
                     card={c}
                     height="calc(var(--card-h) * 0.72)"
@@ -504,6 +513,7 @@ export default function PlayPage() {
                 return (
                   <button
                     key={t}
+                    data-fly={`bank:${t}`}
                     disabled={!clickable}
                     onClick={() => toggleGem(t as Gem)}
                     title={GEM_STYLE[t].label}

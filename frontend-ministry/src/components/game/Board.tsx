@@ -48,14 +48,18 @@ export default function Board({
     <div className="flex flex-col items-center gap-[calc(var(--card-h)*0.08)]">
       <div className="flex gap-3">
         {state.nobles.map((n) => (
-          <div key={n.name} className="animate-deal">
+          <div
+            key={n.name}
+            data-fly={`noble:${n.name}`}
+            className="animate-deal"
+          >
             <Noble noble={n} near={nobleProgress(focusPlayer, n.cost)} />
           </div>
         ))}
       </div>
       {TIERS.map((tier) => (
         <div key={tier} className="flex items-center gap-3">
-          <div className="relative">
+          <div className="relative" data-fly={`deck:${tier}`}>
             <CardBack
               tier={tier}
               count={state.deck_counts[tier]}
@@ -73,6 +77,7 @@ export default function Board({
           {state.market[tier].map((card, slot) => (
             <div
               key={card ? card.id : `empty-${tier}-${slot}`}
+              data-fly={`slot:${tier}:${slot}`}
               className="animate-deal relative"
             >
               <Card
