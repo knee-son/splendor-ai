@@ -314,11 +314,19 @@ export const api = {
   nobles: () => call<Noble[]>("/nobles"),
 };
 
+// one colour per seat, kept clear of the gem colours: teal, violet, orange, pink
+export const SEAT_COLORS = ["#5eead4", "#c4b5fd", "#fdba74", "#f9a8d4"];
+
 export function seatName(seats: SeatKind[], i: number): string {
   const humans = seats.filter((s) => s === "human").length;
   if (seats[i] === "human") {
     if (humans === 1) return "You";
     return `Player ${i + 1}`;
   }
-  return `${SEAT_INFO[seats[i]].title}`;
+  // two bots of the same difficulty get numbered in seat order: Peasant 1, Peasant 2
+  const same = seats.filter((s) => s === seats[i]).length;
+  const title = SEAT_INFO[seats[i]].title;
+  if (same === 1) return title;
+  const nth = seats.slice(0, i + 1).filter((s) => s === seats[i]).length;
+  return `${title} ${nth}`;
 }

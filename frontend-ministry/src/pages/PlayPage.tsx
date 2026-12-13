@@ -18,6 +18,7 @@ import {
   GEMS,
   GEM_STYLE,
   TOKENS,
+  TOKEN_IMAGES,
   actionKey,
   api,
   seatName,
@@ -67,6 +68,85 @@ function OverlayButton({
       <span className="material-symbols-outlined text-sm">{icon}</span>
       {label}
     </button>
+  );
+}
+
+// a treasury pile seen straight from the side: one chip edge per token, stacked
+// upward; picked chips lift off the top
+const CHIP = 40;
+const CHIP_EDGE = 8;
+function ChipStack({
+  token,
+  count,
+  picked,
+  reserve,
+}: {
+  token: TokenType;
+  count: number;
+  picked: number;
+  reserve: number;
+}) {
+  const s = GEM_STYLE[token];
+  // pale spots vanish on the white chip, so it gets dark ones instead
+  const inlay =
+    token === "diamond"
+      ? `color-mix(in srgb, ${s.ring} 70%, black)`
+      : `color-mix(in srgb, ${s.fill} 35%, white)`;
+  // real stacks never line up: shift each chip's spots a little
+  const inlays = (i: number) => {
+    const o = [0, 9, 4, 13, 2, 11, 6][i % 7];
+    const spots = [4, 35, 66].map((x) => x + o);
+    return `linear-gradient(to right, ${spots
+      .map(
+        (x) =>
+          `transparent ${x}%, ${inlay} ${x}% ${x + 9}%, transparent ${x + 9}%`,
+      )
+      .join(", ")})`;
+  };
+  return (
+    <div
+      className="flex flex-col-reverse items-center"
+      style={{ width: CHIP, height: reserve * (CHIP_EDGE + 1) + 32 }}
+    >
+      {count === 0 ? (
+        <div
+          className="rounded-[3px] border border-dashed border-stone-600"
+          style={{ width: CHIP, height: CHIP_EDGE }}
+        />
+      ) : (
+        Array.from({ length: count }, (_, i) => {
+          const lifted = count - 1 - i < picked;
+          return (
+            <div
+              key={i}
+              className="shrink-0 rounded-[3px] transition-transform"
+              style={{
+                width: CHIP,
+                height: CHIP_EDGE,
+                transform: lifted ? "translateY(-6px)" : undefined,
+                marginTop: 1,
+                // a chip's edge: rounded-cylinder shading over the body colour,
+                // with three pale inlays like a poker chip's edge spots
+                background: `linear-gradient(to right, rgba(0,0,0,.35), transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%, rgba(0,0,0,.35)), ${inlays(i)}, ${s.fill}`,
+                boxShadow: `inset 0 0 0 1px ${s.ring}`,
+              }}
+            />
+          );
+        })
+      )}
+      {/* sits right on top of the pile */}
+      <img
+        src={TOKEN_IMAGES[token]}
+        alt=""
+        draggable={false}
+        className={`mb-1 h-5 w-5 shrink-0 object-contain drop-shadow ${count === 0 ? "opacity-30 grayscale" : ""}`}
+        style={
+          token === "onyx"
+            ? { filter: "drop-shadow(0 0 1px rgba(214,211,209,.8))" }
+            : undefined
+        }
+      />
+    </div>
   );
 }
 
@@ -125,6 +205,13 @@ export default function PlayPage() {
   } | null>(null);
   const [dropSide, setDropSide] = useState<"buy" | "reserve" | null>(null);
   const [coachOn, setCoachOn] = useState(false);
+  const [chipView, setChipViewState] = useState<"stack" | "row">(() =>
+    localStorage.getItem("treasuryChipView") === "row" ? "row" : "stack",
+  );
+  const setChipView = (v: "stack" | "row") => {
+    setChipViewState(v);
+    localStorage.setItem("treasuryChipView", v);
+  };
   const [advice, setAdvice] = useState<{
     key: string;
     data: CoachAdvice;
@@ -148,6 +235,10 @@ export default function PlayPage() {
     !!state &&
     state.phase !== "over" &&
     view.seats[state.current] === "human";
+  // tallest pile a stack can reach this game: starting gem count (4/5/7) or gold's 5
+  const pileHeight = state
+    ? Math.max(5, { 2: 4, 3: 5 }[state.players.length] ?? 7)
+    : 7;
   const turnKey =
     view && state ? `${view.id}:${state.turn}:${state.phase}` : "";
   const liveAdvice = advice && advice.key === turnKey ? advice.data : null;
@@ -690,16 +781,58 @@ export default function PlayPage() {
               <span className="font-display text-sm font-bold tracking-widest text-gold-100">
                 TREASURY
               </span>
-              <span className="text-[11px] text-stone-400">
-                {humanTurn
-                  ? discarding
-                    ? "return tokens below"
-                    : "pick 3 different or 2 alike"
-                  : `${names[state.current]}'s turn`}
-              </span>
+              <div className="flex items-center gap-2">
+                {(!humanTurn || discarding) && (
+                  <span className="text-[11px] text-stone-400">
+                    {humanTurn
+                      ? "return tokens below"
+                      : `${names[state.current]}'s turn`}
+                  </span>
+                )}
+                <button
+                  role="switch"
+                  aria-checked={chipView === "row"}
+                  aria-label="Show chips in a row"
+                  title={
+                    chipView === "stack"
+                      ? "Show chips in a row"
+                      : "Show stacked chips"
+                  }
+                  onClick={() =>
+                    setChipView(chipView === "stack" ? "row" : "stack")
+                  }
+                  className="group relative flex cursor-pointer rounded-lg border border-stone-700/70 p-0.5 transition hover:border-gold-300/50"
+                >
+                  {/* the highlight slides under whichever view is on */}
+                  <span
+                    aria-hidden
+                    className="absolute top-0.5 left-0.5 h-6 w-6 rounded-md bg-gold-500/20 transition-transform duration-200 ease-out"
+                    style={{
+                      transform:
+                        chipView === "row" ? "translateX(24px)" : "none",
+                    }}
+                  />
+                  {(
+                    [
+                      ["stack", "stacks"],
+                      ["row", "view_column"],
+                    ] as const
+                  ).map(([v, icon]) => (
+                    <span
+                      key={v}
+                      aria-hidden
+                      className={`relative flex h-6 w-6 items-center justify-center transition-colors duration-200 ${chipView === v ? "text-gold-200" : "text-stone-500 group-hover:text-stone-300"}`}
+                    >
+                      <span className="material-symbols-outlined text-base leading-none">
+                        {icon}
+                      </span>
+                    </span>
+                  ))}
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-6 gap-1.5">
-              {TOKENS.map((t) => {
+            <div key={chipView} className="grid grid-cols-6 items-end gap-1.5">
+              {TOKENS.map((t, ti) => {
                 const picked = sel.filter((x) => x === t).length;
                 const clickable = t !== "gold" && canPick && state.bank[t] > 0;
                 return (
@@ -709,20 +842,32 @@ export default function PlayPage() {
                     disabled={!clickable}
                     onClick={() => toggleGem(t as Gem)}
                     title={GEM_STYLE[t].label}
-                    className={`flex flex-col items-center gap-1 rounded-xl py-2 transition ${clickable ? "cursor-pointer hover:bg-gold-500/10" : "cursor-default"} ${picked ? "bg-gold-500/15 ring-1 ring-gold-300/70" : ""} ${hintGems.includes(t) ? "hint-glow" : ""}`}
+                    style={{ animationDelay: `${ti * 35}ms` }}
+                    className={`animate-chip-view flex flex-col items-center gap-1 rounded-xl py-2 transition ${clickable ? "cursor-pointer hover:bg-gold-500/10" : "cursor-default"} ${picked ? "bg-gold-500/15 ring-1 ring-gold-300/70" : ""} ${hintGems.includes(t) ? "hint-glow" : ""}`}
                   >
-                    <Token
-                      token={t}
-                      size={40}
-                      dim={!state.bank[t]}
-                      className={picked ? "-translate-y-1" : ""}
-                    />
-                    <span className="text-xs font-semibold text-stone-300 tabular-nums">
-                      {state.bank[t]}
-                      {picked ? (
-                        <span className="text-gold-300"> −{picked}</span>
-                      ) : null}
-                    </span>
+                    {chipView === "stack" ? (
+                      <ChipStack
+                        token={t}
+                        count={state.bank[t]}
+                        picked={picked}
+                        reserve={pileHeight}
+                      />
+                    ) : (
+                      <Token
+                        token={t}
+                        size={40}
+                        dim={!state.bank[t]}
+                        className={picked ? "-translate-y-1" : ""}
+                      />
+                    )}
+                    {chipView === "row" && (
+                      <span className="text-xs font-semibold text-stone-300 tabular-nums">
+                        {state.bank[t]}
+                        {picked ? (
+                          <span className="text-gold-300"> −{picked}</span>
+                        ) : null}
+                      </span>
+                    )}
                   </button>
                 );
               })}

@@ -1,3 +1,4 @@
+import { SeatDot } from "@/components/game/GameLog";
 import {
   GEMS,
   GEM_STYLE,
@@ -75,6 +76,7 @@ export default function PlayerPanel({
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate font-display text-sm font-bold tracking-wider text-gold-100">
+            <SeatDot index={index} />
             {name}
           </div>
           <div className="text-[11px] text-stone-400">

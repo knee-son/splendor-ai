@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { LogEntry } from "@/lib/splendor";
+import { SEAT_COLORS, type LogEntry } from "@/lib/splendor";
 
 const VERBS: Record<string, string> = {
   Take: "takes",
@@ -13,6 +13,17 @@ const thirdPerson = (label: string, name: string) => {
   const [first, ...rest] = label.split(" ");
   return [VERBS[first] ?? first.toLowerCase(), ...rest].join(" ");
 };
+
+// each seat's colour, so lines in the chronicle can be told apart at a glance
+export function SeatDot({ index }: { index: number }) {
+  return (
+    <span
+      aria-hidden
+      className="mr-1.5 inline-block h-2 w-2 rounded-full align-[0.08em]"
+      style={{ background: SEAT_COLORS[index % SEAT_COLORS.length] }}
+    />
+  );
+}
 
 export default function GameLog({
   log,
@@ -48,7 +59,8 @@ export default function GameLog({
         )}
         {log.map((e, i) => (
           <div key={`${e.turn}-${i}`} className="animate-deal text-stone-300">
-            <span className="font-semibold text-gold-100">
+            <span className="whitespace-nowrap font-semibold text-gold-100">
+              <SeatDot index={e.player} />
               {names[e.player]}
             </span>{" "}
             <span>{thirdPerson(e.label, names[e.player])}</span>
