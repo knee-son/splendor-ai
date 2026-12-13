@@ -17,6 +17,7 @@ import { planFlights } from "@/lib/flights";
 import {
   GEMS,
   GEM_STYLE,
+  GILT,
   TOKENS,
   TOKEN_IMAGES,
   actionKey,
@@ -87,22 +88,6 @@ function ChipStack({
   reserve: number;
 }) {
   const s = GEM_STYLE[token];
-  // pale spots vanish on the white chip, so it gets dark ones instead
-  const inlay =
-    token === "diamond"
-      ? `color-mix(in srgb, ${s.ring} 70%, black)`
-      : `color-mix(in srgb, ${s.fill} 35%, white)`;
-  // real stacks never line up: shift each chip's spots a little
-  const inlays = (i: number) => {
-    const o = [0, 9, 4, 13, 2, 11, 6][i % 7];
-    const spots = [4, 35, 66].map((x) => x + o);
-    return `linear-gradient(to right, ${spots
-      .map(
-        (x) =>
-          `transparent ${x}%, ${inlay} ${x}% ${x + 9}%, transparent ${x + 9}%`,
-      )
-      .join(", ")})`;
-  };
   return (
     <div
       className="flex flex-col-reverse items-center"
@@ -125,10 +110,10 @@ function ChipStack({
                 height: CHIP_EDGE,
                 transform: lifted ? "translateY(-6px)" : undefined,
                 marginTop: 1,
-                // a chip's edge: rounded-cylinder shading over the body colour,
-                // with three pale inlays like a poker chip's edge spots
-                background: `linear-gradient(to right, rgba(0,0,0,.35), transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%, rgba(0,0,0,.35)), ${inlays(i)}, ${s.fill}`,
-                boxShadow: `inset 0 0 0 1px ${s.ring}`,
+                // a coin's edge: cylinder shading over the jewel colour,
+                // gilt along its top and bottom rims
+                background: `linear-gradient(to right, rgba(0,0,0,.4), transparent 30%, rgba(255,255,255,.16) 50%, transparent 70%, rgba(0,0,0,.4)), ${s.fill}`,
+                boxShadow: `inset 0 1px 0 ${GILT}, inset 0 -1px 0 color-mix(in srgb, ${GILT} 55%, black), inset 1px 0 0 ${s.ring}, inset -1px 0 0 ${s.ring}`,
               }}
             />
           );

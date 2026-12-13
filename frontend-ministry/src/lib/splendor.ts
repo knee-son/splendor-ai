@@ -4,7 +4,9 @@ import rubyGem from "@/assets/images/ruby_gem.png";
 import sapphireGem from "@/assets/images/sapphire_gem.png";
 import onyxGem from "@/assets/images/onyx_gem.png";
 import goldLump from "@/assets/images/gold_lump.png";
-import cardBack from "@/assets/images/backside_card.png";
+import backTier1 from "@/assets/images/backside_tier1.png";
+import backTier2 from "@/assets/images/backside_tier2.png";
+import backTier3 from "@/assets/images/backside_tier3.png";
 
 export type Gem = "diamond" | "sapphire" | "emerald" | "ruby" | "onyx";
 export type Token = Gem | "gold";
@@ -124,32 +126,37 @@ export function actionKey(a: Action): string {
 
 // ---------------------------------------------------------------- visuals
 
+// Jewel tones, deep and a little greyed so they sit with the oil-painted
+// cards and antique gold instead of glowing like screen primaries.
 export const GEM_STYLE: Record<
   Token,
   { fill: string; ring: string; text: string; label: string }
 > = {
   diamond: {
-    fill: "#f1efe9",
-    ring: "#b9b4a8",
+    fill: "#e6dfcd",
+    ring: "#8c8370",
     text: "#1c1917",
     label: "Diamond",
   },
   sapphire: {
-    fill: "#1f5fd1",
-    ring: "#0d2f78",
+    fill: "#2c5596",
+    ring: "#12264a",
     text: "#ffffff",
     label: "Sapphire",
   },
   emerald: {
-    fill: "#19944a",
-    ring: "#08471f",
+    fill: "#237552",
+    ring: "#0b3424",
     text: "#ffffff",
     label: "Emerald",
   },
-  ruby: { fill: "#d1262f", ring: "#62090e", text: "#ffffff", label: "Ruby" },
-  onyx: { fill: "#3b322c", ring: "#120d0a", text: "#ffffff", label: "Onyx" },
-  gold: { fill: "#efc23a", ring: "#8a6406", text: "#2a1d00", label: "Gold" },
+  ruby: { fill: "#9e2433", ring: "#440a12", text: "#ffffff", label: "Ruby" },
+  onyx: { fill: "#36302b", ring: "#0f0c0a", text: "#ffffff", label: "Onyx" },
+  gold: { fill: "#d1a443", ring: "#6e4f0e", text: "#2a1d00", label: "Gold" },
 };
+
+/** Antique-gold trim shared by coins and gem settings. */
+export const GILT = "#c9a457";
 
 export const TOKEN_IMAGES: Record<Token, string> = {
   diamond: diamondGem,
@@ -160,7 +167,13 @@ export const TOKEN_IMAGES: Record<Token, string> = {
   gold: goldLump,
 };
 
-export const CARD_BACK = cardBack;
+/** Card backs by tier: I copper on green, II silver on navy, III gold on
+  oxblood (graded by backend/py/utils/grade_card_backs.py). */
+export const CARD_BACKS: Record<number, string> = {
+  1: backTier1,
+  2: backTier2,
+  3: backTier3,
+};
 
 const art = import.meta.glob("@/assets/images/*.png", {
   eager: true,

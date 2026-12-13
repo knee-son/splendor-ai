@@ -1,5 +1,6 @@
 import {
   GEM_STYLE,
+  GILT,
   TOKEN_IMAGES,
   type Token as TokenType,
 } from "@/lib/splendor";
@@ -12,7 +13,7 @@ interface Props {
   className?: string;
 }
 
-/** A poker-chip style gem token with an optional count badge. */
+/** A struck coin: gilt rim, jewel-toned field and gem, optional count. */
 export default function Token({
   token,
   size = 40,
@@ -27,13 +28,19 @@ export default function Token({
       style={{
         width: size,
         height: size,
-        background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), ${s.fill}`,
-        boxShadow: `0 0 0 ${Math.max(2, size / 14)}px ${s.ring} inset, 0 0 0 ${Math.max(3, size / 9)}px ${s.fill} inset, 0 ${size / 10}px ${size / 5}px rgba(0,0,0,.55)`,
+        // field: soft top-left light falling off to the gem's dark tone
+        background: `radial-gradient(circle at 38% 32%, color-mix(in srgb, ${s.fill} 70%, white) 0%, ${s.fill} 48%, color-mix(in srgb, ${s.fill} 55%, ${s.ring}) 100%)`,
+        // gilt rim with a dark inner bevel, then the coin's drop shadow
+        boxShadow: `inset 0 0 0 ${Math.max(1.5, size / 18)}px ${GILT}, inset 0 0 0 ${Math.max(2.5, size / 11)}px rgba(0,0,0,.35), 0 ${size / 12}px ${size / 6}px rgba(0,0,0,.55)`,
       }}
     >
+      {/* engraved inner circle */}
       <div
-        className="absolute rounded-full border border-dashed"
-        style={{ inset: size * 0.1, borderColor: `${s.ring}aa` }}
+        className="absolute rounded-full"
+        style={{
+          inset: size * 0.13,
+          boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${GILT} 45%, transparent)`,
+        }}
       />
       <img
         src={TOKEN_IMAGES[token]}
@@ -57,6 +64,9 @@ export default function Token({
     </div>
   );
 }
+
+// pips are set in silver, so they stand apart from the gold coins
+const PIP_SILVER = "linear-gradient(160deg, #f1f2f4, #a9adb4 55%, #6e727a)";
 
 /** Tiny cost pip used on cards and nobles. */
 export function CostPip({
@@ -92,15 +102,19 @@ export function CostPip({
         filter: "drop-shadow(0 1px 1.5px rgba(0,0,0,.55))",
       }}
     >
-      {/* girdle: thin dark edge */}
+      {/* setting: a hairline of silver around the stone */}
       <div
         className="absolute inset-0"
-        style={{ clipPath: shape, background: dark }}
+        style={{ clipPath: shape, background: PIP_SILVER }}
+      />
+      <div
+        className="absolute"
+        style={{ inset: "5%", clipPath: shape, background: dark }}
       />
       {/* crown facets */}
       <div
         className="absolute"
-        style={{ inset: "6%", clipPath: shape, background: facets }}
+        style={{ inset: "10%", clipPath: shape, background: facets }}
       />
       {/* table */}
       <div
