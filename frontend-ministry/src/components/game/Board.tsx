@@ -4,6 +4,7 @@ import Card, { CardBack } from "./Card";
 import Noble from "./Noble";
 
 interface Props {
+  className?: string;
   state: GameState;
   legal?: Set<string>;
   hintKey?: string | null;
@@ -96,6 +97,7 @@ export default function Board({
   onDeckDragStart,
   cardOverlay,
   deckOverlay,
+  className = "",
 }: Props) {
   const hintMatches = (tier: number, slot: number) =>
     !!hintKey &&
@@ -103,7 +105,7 @@ export default function Board({
       hintKey === `reserve:${tier}:${slot}`);
 
   return (
-    <div className="flex flex-col items-center gap-[calc(var(--card-h)*0.08)]">
+    <div className={`flex flex-col items-center gap-4 ${className}`}>
       <div className="flex gap-3">
         {state.nobles.map((n) => (
           <div
@@ -115,58 +117,67 @@ export default function Board({
           </div>
         ))}
       </div>
-      {TIERS.map((tier) => (
-        <div key={tier} className="flex items-center gap-3">
-          <div className="relative" data-fly={`deck:${tier}`}>
-            <CardBack
-              tier={tier}
-              count={state.deck_counts[tier]}
-              hint={hintKey === `reserve_deck:${tier}`}
-              onClick={
-                onDeckClick && state.deck_counts[tier]
-                  ? () => onDeckClick(tier)
-                  : undefined
-              }
-              onDragStart={
-                onDeckDragStart && state.deck_counts[tier]
-                  ? () => onDeckDragStart(tier)
-                  : undefined
-              }
-              onDragEnd={onCardDragEnd}
-              className={state.deck_counts[tier] ? "" : "opacity-20"}
-            />
-            {deckOverlay?.(tier)}
+      {/* the market floats midway between the nobles and whatever sits below */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-[calc(var(--card-h)*0.08)]">
+        {TIERS.map((tier) => (
+          <div key={tier} className="flex items-start gap-3">
+            <div className="flex flex-col items-center gap-1">
+              <div className="relative" data-fly={`deck:${tier}`}>
+                <CardBack
+                  tier={tier}
+                  hint={hintKey === `reserve_deck:${tier}`}
+                  onClick={
+                    onDeckClick && state.deck_counts[tier]
+                      ? () => onDeckClick(tier)
+                      : undefined
+                  }
+                  onDragStart={
+                    onDeckDragStart && state.deck_counts[tier]
+                      ? () => onDeckDragStart(tier)
+                      : undefined
+                  }
+                  onDragEnd={onCardDragEnd}
+                  className={state.deck_counts[tier] ? "" : "opacity-20"}
+                />
+                {deckOverlay?.(tier)}
+              </div>
+              <div className="text-[11px] leading-none whitespace-nowrap text-stone-400">
+                {state.deck_counts[tier]
+                  ? `${state.deck_counts[tier]} remaining`
+                  : "empty"}
+              </div>
+            </div>
+            <div className="mx-1 h-[70%] w-px self-center bg-gold-500/20" />
+            {state.market[tier].map((card, slot) => (
+              <DealIn
+                key={card ? card.id : `empty-${tier}-${slot}`}
+                tier={tier}
+                slot={slot}
+                active={!!card}
+              >
+                <Card
+                  card={card}
+                  affordable={legal?.has(`buy:${tier}:${slot}`)}
+                  hint={hintMatches(tier, slot)}
+                  selected={selected === `${tier}:${slot}`}
+                  onClick={
+                    card && onCardClick
+                      ? () => onCardClick(tier, slot)
+                      : undefined
+                  }
+                  onDragStart={
+                    card && onCardDragStart
+                      ? () => onCardDragStart(tier, slot)
+                      : undefined
+                  }
+                  onDragEnd={onCardDragEnd}
+                />
+                {cardOverlay?.(tier, slot)}
+              </DealIn>
+            ))}
           </div>
-          <div className="mx-1 h-[70%] w-px bg-gold-500/20" />
-          {state.market[tier].map((card, slot) => (
-            <DealIn
-              key={card ? card.id : `empty-${tier}-${slot}`}
-              tier={tier}
-              slot={slot}
-              active={!!card}
-            >
-              <Card
-                card={card}
-                affordable={legal?.has(`buy:${tier}:${slot}`)}
-                hint={hintMatches(tier, slot)}
-                selected={selected === `${tier}:${slot}`}
-                onClick={
-                  card && onCardClick
-                    ? () => onCardClick(tier, slot)
-                    : undefined
-                }
-                onDragStart={
-                  card && onCardDragStart
-                    ? () => onCardDragStart(tier, slot)
-                    : undefined
-                }
-                onDragEnd={onCardDragEnd}
-              />
-              {cardOverlay?.(tier, slot)}
-            </DealIn>
-          ))}
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

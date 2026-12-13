@@ -524,8 +524,8 @@ export default function PlayPage() {
     <div
       className="flex h-full flex-col"
       style={{
-        ["--card-h" as string]: "clamp(92px, 16vh, 186px)",
-        ["--noble-s" as string]: "calc(var(--card-h) * 0.6)",
+        ["--card-h" as string]: "clamp(101px, 17.6vh, 205px)",
+        ["--noble-s" as string]: "calc(var(--card-h) * 0.674)",
       }}
       onClick={() => setSelCard(null)}
     >
@@ -592,6 +592,7 @@ export default function PlayPage() {
         {/* board + hand */}
         <section className="flex min-h-0 flex-col items-center justify-between gap-4">
           <Board
+            className="min-h-0 flex-1"
             state={state}
             legal={humanTurn ? legal : undefined}
             hintKey={hintKey}
