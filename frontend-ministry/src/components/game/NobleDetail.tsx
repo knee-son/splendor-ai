@@ -54,7 +54,7 @@ export default function NobleDetail({
         <div className="flex flex-col p-7">
           <div className="flex items-center gap-4">
             <div className="flex shrink-0 flex-col self-stretch overflow-hidden rounded-lg ring-1 ring-gold-500/40">
-              <div className="flex flex-1 items-center justify-center px-5 py-2 font-display text-6xl leading-none font-black text-gold-100">
+              <div className="flex flex-1 items-center justify-center px-5 py-2 font-display text-[51px] leading-none font-black text-gold-100">
                 {noble.prestige}
               </div>
               <div className="border-t border-gold-500/40 px-3 py-1 text-center text-[10px] font-semibold tracking-[0.2em] text-gold-100 uppercase">
