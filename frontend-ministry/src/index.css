@@ -154,6 +154,40 @@ body {
 
 /* ---------- landing page ---------- */
 
+/* Faint slanted shafts of warm light that sway slowly. */
+@keyframes landing-rays {
+  0%,
+  100% {
+    transform: skewX(-16deg) translateX(-2%);
+    opacity: 0.7;
+  }
+  50% {
+    transform: skewX(-10deg) translateX(2%);
+    opacity: 1;
+  }
+}
+.landing-rays {
+  inset: -10% -20% 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 6%,
+    rgba(240, 220, 160, 0.05) 7% 9%,
+    transparent 10% 15%,
+    rgba(240, 220, 160, 0.03) 16% 21%,
+    transparent 22% 31%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    rgba(0, 0, 0, 0.4) 40%,
+    transparent 80%
+  );
+  filter: blur(8px);
+  transform-origin: 50% 0;
+  mix-blend-mode: screen;
+  animation: landing-rays 16s ease-in-out infinite;
+}
+
 /* Gold light that follows the cursor (vars set from LandingPage). */
 .landing-spotlight {
   background: radial-gradient(
@@ -322,6 +356,7 @@ body {
   .landing-rise,
   .landing-drift,
   .landing-tumble,
+  .landing-rays,
   .float-slow,
   .animate-pop,
   .animate-deal {

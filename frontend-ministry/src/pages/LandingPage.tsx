@@ -280,6 +280,9 @@ export default function LandingPage() {
       className="landing relative h-dvh overflow-hidden"
       style={{ "--mx": 0, "--my": 0, "--spot": 0 } as CSSProperties}
     >
+      {/* faint shafts of light falling from above */}
+      <div className="landing-rays pointer-events-none absolute" aria-hidden />
+
       {/* cursor spotlight */}
       <div className="landing-spotlight pointer-events-none absolute inset-0" />
 
