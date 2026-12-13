@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 
 import Board from "@/components/game/Board";
 import Card from "@/components/game/Card";
 import CoachPanel from "@/components/game/CoachPanel";
+import { useFlights } from "@/components/game/FlightLayer";
 import GameLog from "@/components/game/GameLog";
 import Noble from "@/components/game/Noble";
 import PlayerPanel from "@/components/game/PlayerPanel";
 import Token from "@/components/game/Token";
 import GameOver, { type MoveStat } from "@/components/game/GameOver";
 import SetupScreen from "@/components/game/SetupScreen";
+import { planFlights } from "@/lib/flights";
 import {
   GEMS,
   GEM_STYLE,
@@ -66,6 +69,16 @@ function OverlayButton({
   );
 }
 
+// the human whose hand we show
+function handIndex(view: GameView): number {
+  const { state } = view;
+  if (view.seats[state.current] === "human") return state.current;
+  const last = [...view.log]
+    .reverse()
+    .find((e) => view.seats[e.player] === "human");
+  return last ? last.player : Math.max(0, view.seats.indexOf("human"));
+}
+
 export default function PlayPage() {
   const [seats, setSeats] = useState<SeatKind[] | null>(null);
   const [view, setView] = useState<GameView | null>(null);
@@ -82,6 +95,9 @@ export default function PlayPage() {
   const [stats, setStats] = useState<Record<number, MoveStat[]>>({});
   const [showResult, setShowResult] = useState(true);
   const requested = useRef<string | null>(null);
+  const { layer, run } = useFlights();
+  const viewRef = useRef<GameView | null>(null);
+  const gameRef = useRef<string | null>(null);
 
   const state = view?.state;
   const legal = useMemo(() => new Set(view?.legal ?? []), [view]);
@@ -98,16 +114,32 @@ export default function PlayPage() {
     view && state ? `${view.id}:${state.turn}:${state.phase}` : "";
   const liveAdvice = advice && advice.key === turnKey ? advice.data : null;
 
-  // the human whose hand we show
-  const meIdx = useMemo(() => {
-    if (!view || !state) return 0;
-    if (view.seats[state.current] === "human") return state.current;
-    const last = [...view.log]
-      .reverse()
-      .find((e) => view.seats[e.player] === "human");
-    return last ? last.player : Math.max(0, view.seats.indexOf("human"));
-  }, [view, state]);
+  const meIdx = useMemo(() => (view ? handIndex(view) : 0), [view]);
   const me = state?.players[meIdx];
+
+  // every view from the server lands here: fly the pieces, then commit
+  const applyView = useCallback(
+    async (next: GameView) => {
+      if (gameRef.current !== next.id) return; // stale: game was replaced
+      const prev = viewRef.current;
+      if (!prev || prev.id !== next.id) {
+        viewRef.current = next;
+        setView(next);
+        return;
+      }
+      const restore = await run(
+        planFlights(prev.state, next.state, handIndex(prev)),
+      );
+      if (gameRef.current !== next.id) {
+        restore();
+        return;
+      }
+      viewRef.current = next;
+      flushSync(() => setView(next));
+      restore();
+    },
+    [run],
+  );
 
   const start = useCallback(async (s: SeatKind[]) => {
     setError(null);
@@ -118,9 +150,14 @@ export default function PlayPage() {
     setSelCard(null);
     setShowResult(true);
     setView(null);
+    viewRef.current = null;
+    gameRef.current = null;
     requested.current = null;
     try {
-      setView(await api.newGame(s));
+      const g = await api.newGame(s);
+      gameRef.current = g.id;
+      viewRef.current = g;
+      setView(g);
     } catch (e) {
       setError(
         `Couldn't reach the backend (${(e as Error).message}). Is it running on port 5000?`,
@@ -137,7 +174,7 @@ export default function PlayPage() {
       async () => {
         setBusy(true);
         try {
-          setView(await api.bot(view.id));
+          await applyView(await api.bot(view.id));
         } catch (e) {
           setError((e as Error).message);
         } finally {
@@ -147,7 +184,7 @@ export default function PlayPage() {
       kind === "mcts" ? 250 : 700,
     );
     return () => clearTimeout(t);
-  }, [view, state, busy]);
+  }, [view, state, busy, applyView]);
 
   // ----- coach analyses every human turn (shown only when enabled)
   useEffect(() => {
@@ -186,14 +223,14 @@ export default function PlayPage() {
       setSelCard(null);
       setHoverKey(null);
       try {
-        setView(await api.act(view.id, action));
+        await applyView(await api.act(view.id, action));
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setBusy(false);
       }
     },
-    [view, state, busy, legal, liveAdvice],
+    [view, state, busy, legal, liveAdvice, applyView],
   );
 
   const playKey = useCallback(
@@ -308,6 +345,8 @@ export default function PlayPage() {
       }}
       onClick={() => setSelCard(null)}
     >
+      {layer}
+
       {/* header */}
       <header className="flex items-center justify-between border-b border-gold-500/15 px-6 py-3">
         <Link
