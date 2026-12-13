@@ -96,7 +96,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
   };
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-8 p-8">
+    <div className="flex min-h-full flex-col items-center justify-center gap-6 overflow-x-clip px-3 py-6 sm:gap-8 sm:p-8">
       <Link
         to="/"
         className="flex items-center gap-1 font-serif text-base text-stone-400 hover:text-gold-100"
@@ -105,17 +105,17 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
         back
       </Link>
       <div className="text-center">
-        <h1 className="font-display text-5xl font-black tracking-[0.15em] gold-text">
+        <h1 className="font-display text-3xl font-black tracking-[0.15em] gold-text sm:text-5xl">
           SET THE TABLE
         </h1>
-        <p className="mt-2 font-serif text-xl text-stone-300 italic">
+        <p className="mt-2 font-serif text-lg text-stone-300 italic sm:text-xl">
           Choose who sits across from you.
         </p>
       </div>
 
-      <div className="panel w-full max-w-3xl p-6">
+      <div className="panel w-full max-w-4xl p-4 sm:p-6">
         <div
-          className="space-y-3"
+          className="@container space-y-4 @3xl:space-y-3"
           onDragOver={onDragOver}
           onDrop={(e) => e.preventDefault()}
         >
@@ -157,10 +157,10 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                   <span className="material-symbols-outlined text-gold-300">
                     person
                   </span>
-                  <span className="font-display font-bold tracking-wider text-gold-100">
+                  <span className="font-display font-bold tracking-wider whitespace-nowrap text-gold-100">
                     Seat {pos + 1} · You
                   </span>
-                  <span className="ml-auto font-serif text-sm text-stone-400 italic">
+                  <span className="ml-auto text-right font-serif text-sm text-stone-400 italic">
                     you move {ORDINALS[pos]}
                   </span>
                 </div>
@@ -171,30 +171,32 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
               <div
                 key={rowKey(i)}
                 ref={bindRow(rowKey(i))}
-                className="flex items-center gap-3"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 @3xl:flex-nowrap"
               >
-                <div className="w-20">
+                {/* narrow: label and ✕ share a header line, choices below;
+                    wide: label | choices | ✕ on one line */}
+                <div className="flex items-baseline gap-2 @3xl:block @3xl:w-20 @3xl:shrink-0">
                   <div className="font-display text-xs tracking-widest text-stone-400">
                     SEAT {pos + 1}
                   </div>
-                  <div className="mt-0.5 font-serif text-xs leading-tight text-stone-500 italic">
+                  <div className="font-serif text-xs leading-tight text-stone-500 italic @3xl:mt-0.5">
                     choose difficulty
                   </div>
                 </div>
-                <div className="grid flex-1 grid-cols-[1fr_1fr_1fr_auto_1fr] items-stretch gap-2">
+                <div className="order-last grid w-full grid-cols-3 items-stretch gap-2 @2xl:grid-cols-[1fr_1fr_1fr_auto_1fr] @3xl:order-none @3xl:w-auto @3xl:min-w-0 @3xl:flex-1">
                   {CHOICES.flatMap((c) => [
                     ...(c === "human"
                       ? [
                           <div
                             key="sep"
                             aria-hidden
-                            className="-my-1 flex w-7 flex-col items-center self-stretch"
+                            className="col-span-3 flex items-center gap-2 @2xl:col-span-1 @2xl:-my-1 @2xl:w-7 @2xl:flex-col @2xl:gap-0 @2xl:self-stretch"
                           >
-                            <div className="w-px flex-1 bg-gradient-to-b from-transparent to-gold-400/80" />
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-gold-400/80 @2xl:h-auto @2xl:w-px @2xl:bg-gradient-to-b" />
                             <span className="py-0.5 font-serif text-sm leading-none text-gold-300 italic">
                               or
                             </span>
-                            <div className="w-px flex-1 bg-gradient-to-t from-transparent to-gold-400/80" />
+                            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-gold-400/80 @2xl:h-auto @2xl:w-px @2xl:bg-gradient-to-t" />
                           </div>,
                         ]
                       : []),
@@ -202,15 +204,17 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                       key={c}
                       onClick={() => setSeat(i, c)}
                       aria-describedby={`tip-${i}-${c}`}
-                      className={`group/tip relative rounded-xl px-3 py-2.5 text-left transition ${k === c ? "bg-gold-500/15 ring-1 ring-gold-300" : "bg-white/[0.03] ring-1 ring-white/10 hover:ring-gold-500/40"}`}
+                      className={`group/tip relative min-w-0 rounded-xl px-1.5 py-2 text-left transition @md:px-3 @md:py-2.5 ${c === "human" ? "col-span-3 @2xl:col-span-1" : ""} ${k === c ? "bg-gold-500/15 ring-1 ring-gold-300" : "bg-white/[0.03] ring-1 ring-white/10 hover:ring-gold-500/40"}`}
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div
+                        className={`flex items-center gap-1.5 ${c === "human" ? "justify-center @2xl:justify-start" : "flex-col gap-0.5 @md:flex-row @md:gap-1.5"}`}
+                      >
                         <span
                           className={`material-symbols-outlined text-base ${k === c ? "text-gold-300" : "text-stone-400"}`}
                         >
                           {SEAT_INFO[c].icon}
                         </span>
-                        <span className="font-display text-sm font-bold text-gold-100">
+                        <span className="font-display text-xs font-bold text-gold-100 @md:text-sm">
                           {SEAT_INFO[c].title}
                         </span>
                       </div>
@@ -223,7 +227,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                 <button
                   disabled={opponents.length <= 1}
                   onClick={() => removeSeat(i)}
-                  className="material-symbols-outlined rounded-lg p-1 text-stone-500 hover:text-rose-300 disabled:opacity-20"
+                  className="material-symbols-outlined ml-auto rounded-lg p-1 text-stone-500 hover:text-rose-300 disabled:opacity-20 @3xl:ml-0"
                   aria-label="remove seat"
                 >
                   close
