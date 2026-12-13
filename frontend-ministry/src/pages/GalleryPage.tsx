@@ -12,11 +12,15 @@ import {
   type Noble as NobleType,
 } from "@/lib/splendor";
 
+// .shimmer sets the background shorthand, so the base tint goes inline.
+const SKELETON_BG = { backgroundColor: "rgba(255,255,255,.06)" };
+
 export default function GalleryPage() {
   const [cards, setCards] = useState<CardType[]>([]);
   const [nobles, setNobles] = useState<NobleType[]>([]);
   const [gem, setGem] = useState<Gem | "all">("all");
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([api.cards(), api.nobles()])
@@ -31,7 +35,8 @@ export default function GalleryPage() {
         );
         setNobles(n);
       })
-      .catch(() => setError(true));
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, []);
 
   const shown = cards.filter((c) => gem === "all" || c.engine === gem);
@@ -79,6 +84,23 @@ export default function GalleryPage() {
         NOBLES
       </h2>
       <div className="mt-4 flex flex-wrap gap-5">
+        {loading &&
+          Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="flex flex-col items-center">
+              <div
+                className="shimmer rounded-lg ring-1 ring-gold-500/10"
+                style={{
+                  ...SKELETON_BG,
+                  width: "var(--noble-s)",
+                  height: "var(--noble-s)",
+                }}
+              />
+              <div
+                className="shimmer mt-2 h-3 w-20 rounded"
+                style={SKELETON_BG}
+              />
+            </div>
+          ))}
         {nobles.map((n) => (
           <div key={n.name} className="text-center">
             <Noble noble={{ ...n, prestige: n.prestige ?? 3 }} />
@@ -98,6 +120,18 @@ export default function GalleryPage() {
             </span>
           </h2>
           <div className="mt-4 flex flex-wrap gap-4">
+            {loading &&
+              Array.from({ length: 7 }, (_, i) => (
+                <div
+                  key={i}
+                  className="shimmer rounded-xl ring-1 ring-gold-500/10"
+                  style={{
+                    ...SKELETON_BG,
+                    height: "var(--card-h)",
+                    aspectRatio: "4 / 5.4",
+                  }}
+                />
+              ))}
             {shown
               .filter((c) => c.tier === tier)
               .map((c) => (
