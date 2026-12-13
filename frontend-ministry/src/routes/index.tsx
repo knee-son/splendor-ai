@@ -1,27 +1,23 @@
 import type { ReactElement } from "react";
 
+import ArenaPage from "@/pages/ArenaPage";
+import GalleryPage from "@/pages/GalleryPage";
 import LandingPage from "@/pages/LandingPage";
-import CardsPage from "@/pages/CardsPage";
-import NoblesPage from "@/pages/NoblesPage";
-import InitialGameStatePage from "@/pages/InitialGameStatePage";
-import ModelTrainingPage from "@/pages/ModelTrainingPage";
+import PlayPage from "@/pages/PlayPage";
 
 interface AppRoute {
-  label: string;
   path: string;
   element: ReactElement;
 }
 
-export const landingRoutes: AppRoute[] = [
-  { label: "Home", path: "/", element: <LandingPage /> },
-  { label: "Check Splendor Cards", path: "/cards", element: <CardsPage /> },
-  { label: "Check Splendor Nobles", path: "/nobles", element: <NoblesPage /> },
-  {
-    label: "Play it Yourself",
-    path: "/initial-game-state",
-    element: <InitialGameStatePage />,
-  },
-  { label: "Start training!", path: "/train", element: <ModelTrainingPage /> },
+export const appRoutes: AppRoute[] = [
+  { path: "/", element: <LandingPage /> },
+  { path: "/play", element: <PlayPage /> },
+  { path: "/arena", element: <ArenaPage /> },
+  { path: "/gallery", element: <GalleryPage /> },
+  // legacy paths
+  { path: "/initial-game-state", element: <PlayPage /> },
+  { path: "/train", element: <ArenaPage /> },
+  { path: "/cards", element: <GalleryPage /> },
+  { path: "/nobles", element: <GalleryPage /> },
 ];
-
-export const appRoutes: AppRoute[] = [...landingRoutes];

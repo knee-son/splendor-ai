@@ -1,0 +1,164 @@
+import {
+  CARD_BACK,
+  GEMS,
+  TOKEN_IMAGES,
+  cardArt,
+  type Card as CardType,
+} from "@/lib/splendor";
+import { CostPip } from "./Token";
+
+interface Props {
+  card: CardType | null;
+  height?: number | string;
+  affordable?: boolean;
+  hint?: boolean;
+  selected?: boolean;
+  onClick?: () => void;
+  children?: React.ReactNode;
+  className?: string;
+}
+
+/** A development card: oil-painting art, prestige, bonus gem and cost pips. */
+export default function Card({
+  card,
+  height = "var(--card-h)",
+  affordable,
+  hint,
+  selected,
+  onClick,
+  children,
+  className = "",
+}: Props) {
+  const style = { height, aspectRatio: "4 / 5.4" } as React.CSSProperties;
+
+  if (!card) {
+    return (
+      <div
+        style={style}
+        className={`rounded-xl border border-dashed border-gold-500/15 ${className}`}
+      />
+    );
+  }
+  if (card.hidden) {
+    return <CardBack tier={card.tier} height={height} className={className} />;
+  }
+
+  return (
+    <div
+      onClick={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
+      style={style}
+      className={`group relative shrink-0 overflow-hidden rounded-xl bg-velvet-800 transition duration-200 [container-type:size]
+        ${onClick ? "cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_30px_-10px_rgba(0,0,0,.9)]" : ""}
+        ${selected ? "-translate-y-1.5 ring-2 ring-gold-300" : ""}
+        ${hint ? "hint-glow" : ""}
+        ${affordable && !hint && !selected ? "ring-2 ring-emerald-400/70" : "ring-1 ring-black/60"}
+        shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] ${className}`}
+    >
+      <img
+        src={cardArt(card)}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+      {/* header band */}
+      <div className="absolute inset-x-0 top-0 flex h-[22%] items-center justify-between bg-gradient-to-b from-[#f6ecd2]/95 to-[#e6d6ae]/90 px-[7%] shadow">
+        <span
+          className="font-display leading-none font-black text-stone-900"
+          style={{ fontSize: "16cqh" }}
+        >
+          {card.prestige || ""}
+        </span>
+        <img
+          src={TOKEN_IMAGES[card.engine]}
+          alt={card.engine}
+          className="h-[80%] object-contain drop-shadow"
+        />
+      </div>
+      {/* cost */}
+      <div className="absolute bottom-[5%] left-[6%] flex flex-col-reverse gap-[3cqh]">
+        {GEMS.filter((g) => card.cost[g]).map((g) => (
+          <CostPip key={g} gem={g} n={card.cost[g]} size="15cqh" />
+        ))}
+      </div>
+      {/* tier dots */}
+      <div className="absolute right-[7%] bottom-[5%] flex gap-[2cqh]">
+        {Array.from({ length: card.tier }, (_, i) => (
+          <span
+            key={i}
+            className="rounded-full bg-gold-300/90 shadow"
+            style={{ width: "3.5cqh", height: "3.5cqh" }}
+          />
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function CardBack({
+  tier,
+  height = "var(--card-h)",
+  count,
+  onClick,
+  hint,
+  className = "",
+}: {
+  tier: number;
+  height?: number | string;
+  count?: number;
+  onClick?: () => void;
+  hint?: boolean;
+  className?: string;
+}) {
+  const tint = ["", "#2f6b3e", "#b07a1c", "#2b4f9c"][tier];
+  return (
+    <div
+      onClick={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
+      style={{ height, aspectRatio: "4 / 5.4" }}
+      className={`relative shrink-0 overflow-hidden rounded-xl ring-1 ring-black/60 shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] [container-type:size] ${onClick ? "cursor-pointer transition hover:-translate-y-1" : ""} ${hint ? "hint-glow" : ""} ${className}`}
+    >
+      <img
+        src={CARD_BACK}
+        alt="deck"
+        draggable={false}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        className="absolute inset-0 mix-blend-multiply"
+        style={{ background: tint, opacity: 0.55 }}
+      />
+      <div className="absolute inset-x-0 bottom-[6%] flex justify-center gap-[3cqh]">
+        {Array.from({ length: tier }, (_, i) => (
+          <span
+            key={i}
+            className="rounded-full bg-gold-100 shadow"
+            style={{ width: "5cqh", height: "5cqh" }}
+          />
+        ))}
+      </div>
+      {count !== undefined && (
+        <span
+          className="absolute top-[4%] right-[5%] rounded-md bg-black/60 px-1.5 font-semibold text-gold-100 tabular-nums"
+          style={{ fontSize: "9cqh" }}
+        >
+          {count}
+        </span>
+      )}
+    </div>
+  );
+}

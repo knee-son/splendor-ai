@@ -1,1 +1,146 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", ui-serif, Georgia, serif;
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-gold-100: #f8edc8;
+  --color-gold-300: #e9cf7a;
+  --color-gold-400: #dcb54f;
+  --color-gold-500: #c9a13b;
+  --color-gold-700: #8a6a1f;
+  --color-velvet-950: #070d0b;
+  --color-velvet-900: #0c1714;
+  --color-velvet-800: #12221d;
+  --color-velvet-700: #1a3029;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply font-sans text-stone-100 antialiased;
+  background:
+    radial-gradient(ellipse at 50% -10%, #1f3b31 0%, transparent 60%),
+    radial-gradient(ellipse at 100% 100%, #1a1410 0%, transparent 55%), #070d0b;
+  background-attachment: fixed;
+}
+
+.panel {
+  @apply rounded-2xl border border-gold-500/20 bg-velvet-900/70 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] backdrop-blur;
+}
+
+.gold-text {
+  background: linear-gradient(180deg, #fff3c4 0%, #e9cf7a 40%, #b88a2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-gold {
+  @apply rounded-xl px-5 py-2.5 font-display text-sm font-bold tracking-widest text-velvet-950 uppercase transition;
+  background: linear-gradient(180deg, #f5dc8a 0%, #d4ac45 55%, #a8801f 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 170, 0.5) inset,
+    0 6px 20px -6px rgba(220, 181, 79, 0.6);
+}
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+.btn-gold:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+
+.btn-ghost {
+  @apply rounded-xl border border-gold-500/30 px-4 py-2 text-sm font-semibold text-gold-100 transition hover:border-gold-400/70 hover:bg-gold-500/10 disabled:cursor-not-allowed disabled:opacity-40;
+}
+
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotateX(35deg) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-deal {
+  animation: deal-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop 0.35s ease-out;
+}
+
+@keyframes hint-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(233, 207, 122, 0.9),
+      0 0 18px 2px rgba(233, 207, 122, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(233, 207, 122, 0.5),
+      0 0 32px 6px rgba(233, 207, 122, 0.7);
+  }
+}
+.hint-glow {
+  animation: hint-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(233, 207, 122, 0.25) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-14px) rotate(var(--r, 0deg));
+  }
+}
+.float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 161, 59, 0.25);
+  border-radius: 8px;
+}

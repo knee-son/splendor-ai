@@ -190,7 +190,7 @@ def _rollout(game: Game, pid: int, depth: int, rng: random.Random) -> float:
     g = game
     steps = 0
     while not g.is_over and steps < depth:
-        g.step(greedy_action(g, rng, noise=0.4))
+        g.step(greedy_action(g, rng, noise=0.2))
         steps += 1
     return relative_value(g, pid)
 
@@ -199,7 +199,7 @@ def search(
     game: Game,
     time_budget: float = 0.6,
     max_candidates: int = 10,
-    rollout_turns: int = 3,
+    rollout_turns: int = 5,
     seed: int | None = None,
 ) -> list[dict]:
     """
@@ -235,32 +235,30 @@ def search(
     totals = [0.0] * n
     depth = rollout_turns * game.num_players
     deadline = time.perf_counter() + time_budget
-    total_visits = 0
+    alive = list(range(n))
+    rounds = 0
 
+    # Paired successive halving: every surviving candidate is rolled out
+    # against the *same* deck shuffle and dice each round (common random
+    # numbers), so differences between moves aren't drowned by luck.
+    # Every few rounds the weaker half is dropped.
     while True:
-        if total_visits >= n and time.perf_counter() > deadline:
+        world = rng.random()
+        for i in alive:
+            r = random.Random(world)
+            sim = game.clone()
+            sim.shuffle_hidden(r)
+            sim.step(candidates[i][1])
+            while sim.phase == "discard" and sim.current == pid:
+                sim.step(greedy_action(sim, r, noise=0))
+            totals[i] += _rollout(sim, pid, depth, r)
+            visits[i] += 1
+        rounds += 1
+        if time.perf_counter() > deadline or rounds >= 400:
             break
-        if total_visits < n:
-            i = total_visits
-        else:
-            log_n = math.log(total_visits)
-            i = max(
-                range(n),
-                key=lambda k: totals[k] / visits[k]
-                + 0.35 * math.sqrt(log_n / visits[k]),
-            )
-        sim = game.clone()
-        sim.shuffle_hidden(rng)
-        sim.step(candidates[i][1])
-        # finish our own discard phase before handing over
-        while sim.phase == "discard" and sim.current == pid:
-            sim.step(greedy_action(sim, rng, noise=0))
-        value = _rollout(sim, pid, depth, rng)
-        visits[i] += 1
-        totals[i] += value
-        total_visits += 1
-        if total_visits > 4000:
-            break
+        if rounds % 6 == 0 and len(alive) > 3:
+            alive.sort(key=lambda k: -totals[k] / visits[k])
+            alive = alive[: max(3, (len(alive) + 1) // 2)]
 
     results = []
     for i, (h, a) in enumerate(candidates):
@@ -274,6 +272,7 @@ def search(
                 "heuristic": round(h, 3),
             }
         )
+    # survivors first (most-tested), then by estimated value
     results.sort(key=lambda r: (-r["visits"], -r["win_rate"]))
     return results
 

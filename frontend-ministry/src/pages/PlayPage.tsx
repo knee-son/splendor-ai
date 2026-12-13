@@ -1,0 +1,586 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+
+import Board from "@/components/game/Board";
+import Card from "@/components/game/Card";
+import CoachPanel from "@/components/game/CoachPanel";
+import GameLog from "@/components/game/GameLog";
+import Noble from "@/components/game/Noble";
+import PlayerPanel from "@/components/game/PlayerPanel";
+import Token from "@/components/game/Token";
+import GameOver, { type MoveStat } from "@/components/game/GameOver";
+import SetupScreen from "@/components/game/SetupScreen";
+import {
+  GEMS,
+  GEM_STYLE,
+  TOKENS,
+  actionKey,
+  api,
+  seatName,
+  type Action,
+  type CoachAdvice,
+  type Gem,
+  type GameView,
+  type SeatKind,
+  type Token as TokenType,
+} from "@/lib/splendor";
+
+type Selection =
+  | { kind: "market"; tier: number; slot: number }
+  | { kind: "deck"; tier: number }
+  | { kind: "reserved"; index: number }
+  | null;
+
+function gemsToAction(sel: Gem[]): Action | null {
+  if (!sel.length) return null;
+  if (sel.length === 2 && sel[0] === sel[1])
+    return { type: "take2", gem: sel[0] };
+  return { type: "take3", gems: sel };
+}
+
+function OverlayButton({
+  label,
+  icon,
+  onClick,
+  disabled,
+  primary,
+}: {
+  label: string;
+  icon: string;
+  onClick: () => void;
+  disabled?: boolean;
+  primary?: boolean;
+}) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className={`flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold tracking-wide uppercase shadow-lg transition disabled:cursor-not-allowed disabled:opacity-35 ${primary ? "bg-gold-400 text-velvet-950 hover:bg-gold-300" : "bg-velvet-950/90 text-gold-100 ring-1 ring-gold-400/50 hover:bg-velvet-800"}`}
+    >
+      <span className="material-symbols-outlined text-sm">{icon}</span>
+      {label}
+    </button>
+  );
+}
+
+export default function PlayPage() {
+  const [seats, setSeats] = useState<SeatKind[] | null>(null);
+  const [view, setView] = useState<GameView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState<Gem[]>([]);
+  const [selCard, setSelCard] = useState<Selection>(null);
+  const [coachOn, setCoachOn] = useState(true);
+  const [advice, setAdvice] = useState<{
+    key: string;
+    data: CoachAdvice;
+  } | null>(null);
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const [stats, setStats] = useState<Record<number, MoveStat[]>>({});
+  const [showResult, setShowResult] = useState(true);
+  const requested = useRef<string | null>(null);
+
+  const state = view?.state;
+  const legal = useMemo(() => new Set(view?.legal ?? []), [view]);
+  const names = useMemo(
+    () => (view ? view.seats.map((_, i) => seatName(view.seats, i)) : []),
+    [view],
+  );
+  const humanTurn =
+    !!view &&
+    !!state &&
+    state.phase !== "over" &&
+    view.seats[state.current] === "human";
+  const turnKey =
+    view && state ? `${view.id}:${state.turn}:${state.phase}` : "";
+  const liveAdvice = advice && advice.key === turnKey ? advice.data : null;
+
+  // the human whose hand we show
+  const meIdx = useMemo(() => {
+    if (!view || !state) return 0;
+    if (view.seats[state.current] === "human") return state.current;
+    const last = [...view.log]
+      .reverse()
+      .find((e) => view.seats[e.player] === "human");
+    return last ? last.player : Math.max(0, view.seats.indexOf("human"));
+  }, [view, state]);
+  const me = state?.players[meIdx];
+
+  const start = useCallback(async (s: SeatKind[]) => {
+    setError(null);
+    setSeats(s);
+    setStats({});
+    setAdvice(null);
+    setSel([]);
+    setSelCard(null);
+    setShowResult(true);
+    setView(null);
+    requested.current = null;
+    try {
+      setView(await api.newGame(s));
+    } catch (e) {
+      setError(
+        `Couldn't reach the backend (${(e as Error).message}). Is it running on port 5000?`,
+      );
+    }
+  }, []);
+
+  // ----- bots take their turns
+  useEffect(() => {
+    if (!view || !state || state.phase === "over" || busy) return;
+    const kind = view.seats[state.current];
+    if (kind === "human") return;
+    const t = setTimeout(
+      async () => {
+        setBusy(true);
+        try {
+          setView(await api.bot(view.id));
+        } catch (e) {
+          setError((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      },
+      kind === "mcts" ? 250 : 700,
+    );
+    return () => clearTimeout(t);
+  }, [view, state, busy]);
+
+  // ----- coach analyses every human turn (shown only when enabled)
+  useEffect(() => {
+    if (!view || !humanTurn || state?.phase !== "play") return;
+    if (requested.current === turnKey) return;
+    requested.current = turnKey;
+    api
+      .coach(view.id, 1.2)
+      .then((data) => setAdvice({ key: turnKey, data }))
+      .catch(() => {});
+  }, [view, humanTurn, state, turnKey]);
+
+  const act = useCallback(
+    async (action: Action) => {
+      if (!view || !state || busy) return;
+      const key = actionKey(action);
+      if (!legal.has(key)) return;
+      if (liveAdvice && state.phase === "play") {
+        const rank = liveAdvice.moves.findIndex((m) => m.key === key);
+        const best = liveAdvice.moves[0];
+        const chosen = liveAdvice.moves[rank];
+        const stat: MoveStat = {
+          turn: state.round,
+          rank,
+          best: best.win_rate,
+          chosen: chosen ? chosen.win_rate : Math.max(0, best.win_rate - 0.12),
+          bestLabel: best.label,
+        };
+        setStats((s) => ({
+          ...s,
+          [state.current]: [...(s[state.current] ?? []), stat],
+        }));
+      }
+      setBusy(true);
+      setSel([]);
+      setSelCard(null);
+      setHoverKey(null);
+      try {
+        setView(await api.act(view.id, action));
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [view, state, busy, legal, liveAdvice],
+  );
+
+  const playKey = useCallback(
+    (key: string) => {
+      const move = liveAdvice?.moves.find((m) => m.key === key);
+      if (move) act(move.action);
+    },
+    [liveAdvice, act],
+  );
+
+  // keyboard: Esc clears, Enter confirms gem pick
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSel([]);
+        setSelCard(null);
+      }
+      if (e.key === "Enter") {
+        const a = gemsToAction(sel);
+        if (a) act(a);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sel, act]);
+
+  if (!seats || !view || !state || !me) {
+    return (
+      <SetupScreen
+        onStart={start}
+        error={error}
+        loading={!!seats && !view && !error}
+      />
+    );
+  }
+
+  const canPick = humanTurn && state.phase === "play" && !busy;
+  const pending = gemsToAction(sel);
+  const pendingLegal = pending ? legal.has(actionKey(pending)) : false;
+  const hintKey =
+    hoverKey ??
+    (coachOn && humanTurn && liveAdvice ? liveAdvice.moves[0]?.key : null);
+  const hintGems: TokenType[] = hintKey?.startsWith("take3:")
+    ? (hintKey.slice(6).split(",") as Gem[])
+    : hintKey?.startsWith("take2:")
+      ? [hintKey.slice(6) as Gem]
+      : [];
+
+  function toggleGem(g: Gem) {
+    if (!canPick || !state) return;
+    setSelCard(null);
+    setSel((cur) => {
+      if (cur.length === 1 && cur[0] === g && state.bank[g] >= 4) return [g, g];
+      if (cur.length === 2 && cur[0] === g && cur[1] === g) return [];
+      if (cur.includes(g)) return cur.filter((x) => x !== g);
+      if (cur.length === 2 && cur[0] === cur[1]) return [g];
+      if (cur.length >= 3) return cur;
+      return [...cur, g];
+    });
+  }
+
+  const marketOverlay = (tier: number, slot: number) => {
+    if (
+      !selCard ||
+      selCard.kind !== "market" ||
+      selCard.tier !== tier ||
+      selCard.slot !== slot
+    )
+      return null;
+    return (
+      <div className="animate-deal absolute inset-x-2 bottom-2 z-20 flex flex-col gap-1">
+        <OverlayButton
+          primary
+          icon="shopping_bag"
+          label="Buy"
+          disabled={!legal.has(`buy:${tier}:${slot}`)}
+          onClick={() => act({ type: "buy", tier, slot })}
+        />
+        <OverlayButton
+          icon="bookmark_add"
+          label="Reserve"
+          disabled={!legal.has(`reserve:${tier}:${slot}`)}
+          onClick={() => act({ type: "reserve", tier, slot })}
+        />
+      </div>
+    );
+  };
+  const deckOverlay = (tier: number) => {
+    if (!selCard || selCard.kind !== "deck" || selCard.tier !== tier)
+      return null;
+    return (
+      <div className="animate-deal absolute inset-x-2 bottom-2 z-20">
+        <OverlayButton
+          icon="visibility_off"
+          label="Reserve blind"
+          disabled={!legal.has(`reserve_deck:${tier}`)}
+          onClick={() => act({ type: "reserve_deck", tier })}
+        />
+      </div>
+    );
+  };
+
+  const over = state.phase === "over";
+  const discarding = humanTurn && state.phase === "discard";
+
+  return (
+    <div
+      className="flex h-full flex-col"
+      style={{
+        ["--card-h" as string]: "clamp(92px, 16vh, 186px)",
+        ["--noble-s" as string]: "calc(var(--card-h) * 0.6)",
+      }}
+      onClick={() => setSelCard(null)}
+    >
+      {/* header */}
+      <header className="flex items-center justify-between border-b border-gold-500/15 px-6 py-3">
+        <Link
+          to="/"
+          className="flex items-center gap-2 font-display text-lg font-black tracking-[0.2em] gold-text"
+        >
+          <span className="material-symbols-outlined text-gold-300">
+            diamond
+          </span>{" "}
+          SPLENDOR·AI
+        </Link>
+        <div className="flex items-center gap-3 font-display text-sm tracking-widest text-gold-100">
+          ROUND {state.round}
+          {state.final_round && !over && (
+            <span className="rounded-full bg-rose-500/20 px-3 py-0.5 text-xs text-rose-200 ring-1 ring-rose-400/50">
+              FINAL ROUND
+            </span>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button className="btn-ghost" onClick={() => start(seats)}>
+            Rematch
+          </button>
+          <button className="btn-ghost" onClick={() => setSeats(null)}>
+            New table
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div className="mx-6 mt-3 rounded-xl border border-rose-400/40 bg-rose-950/50 px-4 py-2 text-sm text-rose-100">
+          {error}{" "}
+          <button className="underline" onClick={() => setError(null)}>
+            dismiss
+          </button>
+        </div>
+      )}
+
+      <main className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)_340px] gap-5 p-5">
+        {/* players */}
+        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+          {state.players.map((p, i) => (
+            <PlayerPanel
+              key={i}
+              player={p}
+              name={names[i]}
+              kind={view.seats[i]}
+              active={!over && state.current === i}
+              thinking={
+                !over && state.current === i && view.seats[i] !== "human"
+              }
+              winner={over && state.winners.includes(i)}
+              compact
+            />
+          ))}
+        </aside>
+
+        {/* board + hand */}
+        <section className="flex min-h-0 flex-col items-center justify-between gap-4">
+          <Board
+            state={state}
+            legal={humanTurn ? legal : undefined}
+            hintKey={hintKey}
+            selected={
+              selCard?.kind === "market"
+                ? `${selCard.tier}:${selCard.slot}`
+                : null
+            }
+            focusPlayer={me}
+            onCardClick={
+              canPick
+                ? (tier, slot) => {
+                    setSel([]);
+                    setSelCard({ kind: "market", tier, slot });
+                  }
+                : undefined
+            }
+            onDeckClick={
+              canPick ? (tier) => setSelCard({ kind: "deck", tier }) : undefined
+            }
+            cardOverlay={marketOverlay}
+            deckOverlay={deckOverlay}
+          />
+
+          {/* hand */}
+          <div
+            className="panel flex w-full max-w-[980px] items-center gap-6 px-5 py-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="mb-1.5 font-display text-xs tracking-widest text-gold-300">
+                {names[meIdx].toUpperCase()}
+                {discarding && (
+                  <span className="ml-2 text-rose-300">
+                    · RETURN {TOKENS.reduce((a, t) => a + me.tokens[t], 0) - 10}{" "}
+                    TOKEN(S)
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {TOKENS.map((t) => (
+                  <button
+                    key={t}
+                    disabled={!discarding || !me.tokens[t]}
+                    onClick={() => act({ type: "discard", gem: t })}
+                    className={`rounded-full transition ${discarding && me.tokens[t] ? "cursor-pointer ring-2 ring-rose-400/70 hover:-translate-y-1" : "cursor-default"}`}
+                  >
+                    <Token
+                      token={t}
+                      size={38}
+                      count={me.tokens[t]}
+                      dim={!me.tokens[t]}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="h-14 w-px bg-gold-500/20" />
+            <div className="flex flex-1 items-center gap-3">
+              <span className="font-display text-xs tracking-widest text-stone-400">
+                RESERVED
+              </span>
+              {me.reserved.length === 0 && (
+                <span className="font-serif text-stone-500 italic">
+                  none yet
+                </span>
+              )}
+              {me.reserved.map((c, i) => (
+                <div key={i} className="relative">
+                  <Card
+                    card={c}
+                    height="calc(var(--card-h) * 0.72)"
+                    affordable={humanTurn && legal.has(`buy_reserved:${i}`)}
+                    hint={hintKey === `buy_reserved:${i}`}
+                    selected={
+                      selCard?.kind === "reserved" && selCard.index === i
+                    }
+                    onClick={
+                      canPick
+                        ? () => setSelCard({ kind: "reserved", index: i })
+                        : undefined
+                    }
+                  />
+                  {selCard?.kind === "reserved" && selCard.index === i && (
+                    <div className="absolute inset-x-1.5 bottom-1.5 z-20">
+                      <OverlayButton
+                        primary
+                        icon="shopping_bag"
+                        label="Buy"
+                        disabled={!legal.has(`buy_reserved:${i}`)}
+                        onClick={() => act({ type: "buy_reserved", index: i })}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {me.nobles.length > 0 && (
+              <div className="flex gap-2">
+                {me.nobles.map((n) => (
+                  <Noble
+                    key={n.name}
+                    noble={n}
+                    size="calc(var(--card-h) * 0.5)"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* bank, coach, log */}
+        <aside
+          className="flex min-h-0 flex-col gap-4"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="panel p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-display text-sm font-bold tracking-widest text-gold-100">
+                TREASURY
+              </span>
+              <span className="text-[11px] text-stone-400">
+                {humanTurn
+                  ? discarding
+                    ? "return tokens below"
+                    : "pick 3 different or 2 alike"
+                  : `${names[state.current]}'s turn`}
+              </span>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {TOKENS.map((t) => {
+                const picked = sel.filter((x) => x === t).length;
+                const clickable = t !== "gold" && canPick && state.bank[t] > 0;
+                return (
+                  <button
+                    key={t}
+                    disabled={!clickable}
+                    onClick={() => toggleGem(t as Gem)}
+                    title={GEM_STYLE[t].label}
+                    className={`flex flex-col items-center gap-1 rounded-xl py-2 transition ${clickable ? "cursor-pointer hover:bg-gold-500/10" : "cursor-default"} ${picked ? "bg-gold-500/15 ring-1 ring-gold-300/70" : ""} ${hintGems.includes(t) ? "hint-glow" : ""}`}
+                  >
+                    <Token
+                      token={t}
+                      size={40}
+                      dim={!state.bank[t]}
+                      className={picked ? "-translate-y-1" : ""}
+                    />
+                    <span className="text-xs font-semibold text-stone-300 tabular-nums">
+                      {state.bank[t]}
+                      {picked ? (
+                        <span className="text-gold-300"> −{picked}</span>
+                      ) : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                className="btn-gold flex-1"
+                disabled={!pendingLegal || busy}
+                onClick={() => pending && act(pending)}
+              >
+                {pending
+                  ? pendingLegal
+                    ? `Take ${sel.length} gem${sel.length > 1 ? "s" : ""}`
+                    : sel.length < 3 && !(sel.length === 2 && sel[0] === sel[1])
+                      ? "Pick more…"
+                      : "Not allowed"
+                  : "Take gems"}
+              </button>
+              {sel.length > 0 && (
+                <button className="btn-ghost" onClick={() => setSel([])}>
+                  Clear
+                </button>
+              )}
+            </div>
+            {GEMS.every((g) => !state.bank[g]) &&
+              humanTurn &&
+              legal.has("pass") && (
+                <button
+                  className="btn-ghost mt-2 w-full"
+                  onClick={() => act({ type: "pass" })}
+                >
+                  No moves — pass
+                </button>
+              )}
+          </div>
+
+          <CoachPanel
+            advice={humanTurn ? liveAdvice : null}
+            loading={humanTurn && state.phase === "play" && !liveAdvice}
+            idle={!humanTurn || state.phase !== "play"}
+            enabled={coachOn}
+            onToggle={() => setCoachOn((c) => !c)}
+            onHover={setHoverKey}
+            onPlay={playKey}
+          />
+          <GameLog log={view.log} names={names} />
+        </aside>
+      </main>
+
+      {over && showResult && (
+        <GameOver
+          state={state}
+          seats={view.seats}
+          names={names}
+          stats={stats}
+          onRematch={() => start(seats)}
+          onNewTable={() => setSeats(null)}
+          onClose={() => setShowResult(false)}
+        />
+      )}
+    </div>
+  );
+}

@@ -8,16 +8,22 @@ I've been losing too much on this game. So I came up with the idea of training A
 - Use Gymnasium API to set up the game environment.
 - CNN would be the initial model for the AI. Would venture to other models if it goes well.
 
+### What's in here
+- **Rules engine** (`backend/py/game/engine.py`): the full Splendor ruleset for 2-4 players, with tests in `backend/tests`.
+- **Bots** (`backend/py/game/ai.py`): `random` (Apprentice), `greedy` (Merchant, heuristics), `mcts` (Grandmaster, Monte Carlo search with paired rollouts).
+- **AI coach**: ranks your candidate moves with estimated win chances, and grades your play at the end of each game.
+- **Gym env** (`backend/py/game/splendor_env.py`): fixed 72-action table with action masks and flat observations, ready for RL training.
+- **Web app** (`frontend-ministry/`): play vs bots or friends (hot-seat), live coach, end-of-game report, a bot-vs-bot Arena, and a card gallery.
+- **CLI**: `python backend/py/cli.py --coach` (or `--watch --bots mcts,greedy`).
+
 ### Roadmap
 - [x] import Splendor cards and nobles data
     - [x] cross-check cards with visuals
-- [ ] compose game structure and rules
-    - [ ] present initial game states
-    - [ ] validate some game states
-- [x] compose game API (done-ish)
-- [ ] make AI model
-- [ ] train
-- [ ] also do some unit tests 'cause every good boy does that
+- [x] compose game structure and rules
+- [x] compose game API
+- [x] baseline AI (heuristic + MCTS) and coach
+- [x] unit tests (`cd backend && venv/Scripts/python -I -m pytest tests`)
+- [ ] train a neural model on `SplendorEnv` (e.g. MaskablePPO) and plug it in as a bot
 
 ## buildout
 
