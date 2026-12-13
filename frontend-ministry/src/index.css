@@ -307,7 +307,9 @@ body {
   .landing-rise,
   .landing-drift,
   .landing-tumble,
-  .float-slow {
+  .float-slow,
+  .animate-pop,
+  .animate-deal {
     animation: none;
   }
 }

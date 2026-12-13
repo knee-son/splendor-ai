@@ -177,6 +177,9 @@ export default function PlayPage() {
   const newTable = useCallback(() => {
     cancel();
     setSeats(null);
+    setView(null);
+    viewRef.current = null;
+    gameRef.current = null;
   }, [cancel]);
 
   // ----- bots take their turns

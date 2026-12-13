@@ -56,26 +56,44 @@ export function planFlights(
     });
   }
 
-  pp.reserved.forEach((c, i) => {
-    if (!np.cards.some((x) => x.id === c.id)) return;
+  // Hidden (blind-reserved) entries carry no id, so only entries with an id are
+  // ever matched by id.
+  const hasId = (c: Card) => c.id !== undefined;
+  const reservedFromMarket = flights.some((f) => f.to === reservedTo);
+
+  // Cards that arrived in np.cards from neither the old cards nor the market
+  // came out of the mover's reserve (possibly a hidden entry).
+  for (const c of np.cards) {
+    if (pp.cards.some((x) => x.id === c.id) || marketIds.has(c.id)) continue;
+    let i = pp.reserved.findIndex((x) => hasId(x) && x.id === c.id);
+    if (i < 0) {
+      for (let j = pp.reserved.length - 1; j >= 0 && i < 0; j--) {
+        if (!hasId(pp.reserved[j])) i = j;
+      }
+    }
+    if (i < 0) i = pp.reserved.length - 1;
     flights.push({
       kind: "card",
       card: c,
-      from: mine ? `hand-reserved:${i}` : `panel:${m}`,
+      from: mine ? `hand-reserved:${Math.max(i, 0)}` : `panel:${m}`,
       to: `bonus:${m}:${c.engine}`,
       delay: 0,
     });
-  });
+  }
 
-  for (const c of np.reserved) {
-    if (pp.reserved.some((x) => x.id === c.id) || marketIds.has(c.id)) continue;
-    flights.push({
-      kind: "back",
-      tier: c.tier,
-      from: `deck:${c.tier}`,
-      to: reservedTo,
-      delay: 0,
-    });
+  // Blind reserve: the reserve grew without a market card entering it and the
+  // deck of the new entry's tier shrank.
+  if (np.reserved.length > pp.reserved.length && !reservedFromMarket) {
+    const tier = np.reserved[np.reserved.length - 1].tier;
+    if ((next.deck_counts[tier] ?? 0) < (prev.deck_counts[tier] ?? 0)) {
+      flights.push({
+        kind: "back",
+        tier,
+        from: `deck:${tier}`,
+        to: reservedTo,
+        delay: 0,
+      });
+    }
   }
 
   let k = 0;

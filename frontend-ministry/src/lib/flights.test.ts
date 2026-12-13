@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { planFlights } from "./flights.ts";
@@ -22,6 +23,10 @@ function card(id: number, tier: number, engine: Gem, hidden = false): Card {
     ...(hidden ? { hidden } : {}),
   };
 }
+
+/** What the backend sends for another player's blind-reserved card: no id. */
+const hiddenCard = (tier: number): Card =>
+  ({ tier, hidden: true }) as unknown as Card;
 
 function player(over: Partial<Player> = {}): Player {
   return {
@@ -138,11 +143,10 @@ test("reserve from market by hand player", () => {
 
 test("blind reserve by bot", () => {
   const prev = state({ current: 1 });
-  const c = card(77, 3, "onyx", true);
   const next = withPlayer(
-    prev,
+    { ...prev, deck_counts: { ...prev.deck_counts, "3": 9 } },
     1,
-    player({ reserved: [c], tokens: { ...zeroTokens(), gold: 1 } }),
+    player({ reserved: [hiddenCard(3)], tokens: { ...zeroTokens(), gold: 1 } }),
   );
   const f = planFlights(prev, next, 0);
   assert.ok(
@@ -236,6 +240,76 @@ test("pass-and-play: mover pieces go to the hand when handIdx is the mover", () 
   assert.deepEqual(
     f.map((x) => x.to),
     ["hand-token:onyx"],
+  );
+});
+
+test("pass-and-play: visible-to-hidden flip of own reserved card emits nothing", () => {
+  const prev = withPlayer(
+    state(),
+    0,
+    player({ reserved: [card(50, 2, "ruby")] }),
+  );
+  const next = withPlayer(prev, 0, player({ reserved: [hiddenCard(2)] }));
+  assert.deepEqual(planFlights(prev, next, 0), []);
+});
+
+test("bot already holding a hidden card blind-reserves again", () => {
+  const prev = withPlayer(
+    state({ current: 1 }),
+    1,
+    player({ reserved: [hiddenCard(3)] }),
+  );
+  const next = withPlayer(
+    { ...prev, deck_counts: { ...prev.deck_counts, "2": 9 } },
+    1,
+    player({ reserved: [hiddenCard(3), hiddenCard(2)] }),
+  );
+  assert.deepEqual(planFlights(prev, next, 0), [
+    { kind: "back", tier: 2, from: "deck:2", to: "panel:1", delay: 0 },
+  ]);
+});
+
+test("bot buys its hidden reserved card", () => {
+  const bought = card(60, 1, "ruby");
+  const prev = withPlayer(
+    state({ current: 1 }),
+    1,
+    player({ reserved: [hiddenCard(1)] }),
+  );
+  const next = withPlayer(prev, 1, player({ cards: [bought] }));
+  assert.deepEqual(planFlights(prev, next, 0), [
+    {
+      kind: "card",
+      card: bought,
+      from: "panel:1",
+      to: "bonus:1:ruby",
+      delay: 0,
+    },
+  ]);
+});
+
+test("buy that triggers a noble visit", () => {
+  const prev = state();
+  const bought = prev.market["1"][0]!;
+  const next = withPlayer(
+    {
+      ...prev,
+      nobles: [prev.nobles[1]],
+      market: {
+        ...prev.market,
+        "1": [card(99, 1, "onyx"), prev.market["1"][1], prev.market["1"][2]],
+      },
+    },
+    0,
+    player({ cards: [bought], nobles: [prev.nobles[0]] }),
+  );
+  const f = planFlights(prev, next, 0);
+  assert.deepEqual(
+    f.map((x) => [x.kind, x.delay]),
+    [
+      ["card", 0],
+      ["noble", 250],
+    ],
   );
 });
 
