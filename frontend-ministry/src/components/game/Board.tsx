@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { GEMS, TIERS, type GameState, type Player } from "@/lib/splendor";
 import Card, { CardBack } from "./Card";
 import Noble from "./Noble";
@@ -25,6 +26,57 @@ function nobleProgress(
     0,
   );
   return need ? have / need : 0;
+}
+
+/** Market slot wrapper: on mount, the card slides in from its tier's deck. */
+function DealIn({
+  tier,
+  slot,
+  active,
+  children,
+}: {
+  tier: number;
+  slot: number;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const deck = document.querySelector(`[data-fly="deck:${tier}"]`);
+    if (!deck) return;
+    const from = deck.getBoundingClientRect();
+    const to = el.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const anim = el.animate(
+      [
+        {
+          transform: `translate(${dx}px, ${dy}px) rotateY(90deg) scale(.9)`,
+          opacity: 0.6,
+        },
+        { transform: "none", opacity: 1 },
+      ],
+      {
+        duration: 450,
+        easing: "cubic-bezier(0.2,0.8,0.2,1)",
+        delay: slot * 60,
+        fill: "backwards",
+      },
+    );
+    return () => anim.cancel();
+    // mount only: a new card gets a new key, hence a fresh mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div ref={ref} data-fly={`slot:${tier}:${slot}`} className="relative">
+      {children}
+    </div>
+  );
 }
 
 /** Nobles row + the three tiers of the market. */
@@ -75,10 +127,11 @@ export default function Board({
           </div>
           <div className="mx-1 h-[70%] w-px bg-gold-500/20" />
           {state.market[tier].map((card, slot) => (
-            <div
+            <DealIn
               key={card ? card.id : `empty-${tier}-${slot}`}
-              data-fly={`slot:${tier}:${slot}`}
-              className="animate-deal relative"
+              tier={tier}
+              slot={slot}
+              active={!!card}
             >
               <Card
                 card={card}
@@ -92,7 +145,7 @@ export default function Board({
                 }
               />
               {cardOverlay?.(tier, slot)}
-            </div>
+            </DealIn>
           ))}
         </div>
       ))}
