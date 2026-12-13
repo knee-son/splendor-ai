@@ -207,15 +207,15 @@ export const SEAT_INFO: Record<
 };
 
 export const NOBLE_TITLES: Record<string, string> = {
-  magellan: "Ferdinand Magellan",
+  magellan: "Christopher Columbus",
   teresa: "Teresa of Ávila",
   victoria: "Queen Victoria",
   isabella: "Isabella of Castile",
   joan: "Joan of Arc",
-  korina: "Korina",
+  korina: "Countess Ebba Brahe",
   legaspi: "Miguel López de Legazpi",
   pastor: "The Pastor",
-  peter: "Peter the Great",
+  peter: "Tsar Pyotr Alekseyevich",
   sultan: "The Sultan",
 };
 
