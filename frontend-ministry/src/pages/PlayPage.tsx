@@ -12,6 +12,7 @@ import PlayerPanel from "@/components/game/PlayerPanel";
 import Token from "@/components/game/Token";
 import GameOver, { type MoveStat } from "@/components/game/GameOver";
 import SetupScreen from "@/components/game/SetupScreen";
+import { dropOutcome, type DropOutcome } from "@/lib/drop";
 import { planFlights } from "@/lib/flights";
 import {
   GEMS,
@@ -69,6 +70,36 @@ function OverlayButton({
   );
 }
 
+// one drop zone of your area while a market card is dragged over it
+function DropZone({
+  icon,
+  label,
+  enabled,
+  active,
+  className = "",
+}: {
+  icon: string;
+  label: string;
+  enabled: boolean;
+  active: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex flex-1 items-center justify-center gap-2 transition ${
+        !enabled
+          ? "bg-rose-950/60 text-rose-200/80"
+          : active
+            ? "bg-gold-500/25 text-gold-100 ring-2 ring-gold-300 ring-inset"
+            : "bg-velvet-950/60 text-gold-100/80"
+      } ${className}`}
+    >
+      <span className="material-symbols-outlined">{icon}</span>
+      {label}
+    </div>
+  );
+}
+
 // the human whose hand we show
 function handIndex(view: GameView): number {
   const { state } = view;
@@ -86,6 +117,9 @@ export default function PlayPage() {
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState<Gem[]>([]);
   const [selCard, setSelCard] = useState<Selection>(null);
+  // market card being dragged, and which zone of your area it's over
+  const [drag, setDrag] = useState<{ tier: number; slot: number } | null>(null);
+  const [dropSide, setDropSide] = useState<"buy" | "reserve" | null>(null);
   const [coachOn, setCoachOn] = useState(false);
   const [advice, setAdvice] = useState<{
     key: string;
@@ -285,6 +319,41 @@ export default function PlayPage() {
   }
 
   const canPick = humanTurn && state.phase === "play" && !busy;
+  const dropFor = (t: number, s: number): DropOutcome =>
+    canPick ? dropOutcome(legal, t, s) : "none";
+  const dragOutcome = drag ? dropFor(drag.tier, drag.slot) : null;
+
+  // anything buyable splits your area: buy on the left, reserve on the right
+  const split = dragOutcome === "buy" || dragOutcome === "choose";
+  const canReserve = dragOutcome === "reserve" || dragOutcome === "choose";
+  const sideAt = (e: React.DragEvent<HTMLElement>) => {
+    if (!split) return dragOutcome === "reserve" ? "reserve" : null;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientX < r.left + r.width / 2) return "buy";
+    return canReserve ? "reserve" : null;
+  };
+
+  const onHandDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    const side = sideAt(e);
+    if (side !== dropSide) setDropSide(side);
+    if (side) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+    }
+  };
+  const onHandDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+      setDropSide(null);
+  };
+  const onHandDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const d = drag;
+    const side = sideAt(e);
+    setDrag(null);
+    setDropSide(null);
+    if (d && side) act({ type: side, ...d });
+  };
+
   const pending = gemsToAction(sel);
   const pendingLegal = pending ? legal.has(actionKey(pending)) : false;
   const hintKey =
@@ -445,15 +514,66 @@ export default function PlayPage() {
             onDeckClick={
               canPick ? (tier) => setSelCard({ kind: "deck", tier }) : undefined
             }
+            onCardDragStart={
+              canPick
+                ? (tier, slot) => {
+                    setSel([]);
+                    setSelCard(null);
+                    setDrag({ tier, slot });
+                  }
+                : undefined
+            }
+            onCardDragEnd={() => {
+              setDrag(null);
+              setDropSide(null);
+            }}
             cardOverlay={marketOverlay}
             deckOverlay={deckOverlay}
           />
 
           {/* hand */}
           <div
-            className="panel flex w-full max-w-[980px] items-center gap-6 px-5 py-3"
+            className="panel relative flex w-full max-w-[980px] items-center gap-6 px-5 py-3"
             onClick={(e) => e.stopPropagation()}
+            onDragOver={onHandDragOver}
+            onDragLeave={onHandDragLeave}
+            onDrop={onHandDrop}
           >
+            {dragOutcome && (
+              <div className="pointer-events-none absolute inset-0 z-30 flex overflow-hidden rounded-[inherit] font-display text-sm font-bold tracking-widest uppercase backdrop-blur-[2px]">
+                {split ? (
+                  <>
+                    <DropZone
+                      icon="shopping_bag"
+                      label="Buy"
+                      enabled
+                      active={dropSide === "buy"}
+                      className="border-r border-gold-400/30"
+                    />
+                    <DropZone
+                      icon={canReserve ? "bookmark_add" : "block"}
+                      label={canReserve ? "Reserve" : "Can't reserve"}
+                      enabled={canReserve}
+                      active={dropSide === "reserve"}
+                    />
+                  </>
+                ) : canReserve ? (
+                  <DropZone
+                    icon="bookmark_add"
+                    label="Drop to reserve"
+                    enabled
+                    active={dropSide === "reserve"}
+                  />
+                ) : (
+                  <DropZone
+                    icon="block"
+                    label="Can't take this card"
+                    enabled={false}
+                    active={false}
+                  />
+                )}
+              </div>
+            )}
             <div>
               <div className="mb-1.5 font-display text-xs tracking-widest text-gold-300">
                 {names[meIdx].toUpperCase()}

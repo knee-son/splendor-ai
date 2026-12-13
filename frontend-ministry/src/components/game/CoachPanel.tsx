@@ -1,4 +1,5 @@
 import type { CoachAdvice } from "@/lib/splendor";
+import Tooltip from "./Tooltip";
 
 interface Props {
   advice: CoachAdvice | null;
@@ -37,9 +38,13 @@ export default function CoachPanel({
         </div>
         <button
           onClick={onToggle}
-          className={`relative h-6 w-11 rounded-full transition ${enabled ? "bg-gold-500" : "bg-stone-700"}`}
+          className={`group/tip relative h-6 w-11 cursor-pointer rounded-full transition ${enabled ? "bg-gold-500" : "bg-stone-700"}`}
           aria-label="toggle coach"
+          aria-describedby="coach-toggle-tip"
         >
+          <Tooltip id="coach-toggle-tip">
+            {enabled ? "Turn off" : "Turn on"}
+          </Tooltip>
           <span
             className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${enabled ? "left-[22px]" : "left-0.5"}`}
           />

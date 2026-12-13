@@ -11,6 +11,8 @@ interface Props {
   focusPlayer?: Player;
   onCardClick?: (tier: number, slot: number) => void;
   onDeckClick?: (tier: number) => void;
+  onCardDragStart?: (tier: number, slot: number) => void;
+  onCardDragEnd?: () => void;
   cardOverlay?: (tier: number, slot: number) => React.ReactNode;
   deckOverlay?: (tier: number) => React.ReactNode;
 }
@@ -88,6 +90,8 @@ export default function Board({
   focusPlayer,
   onCardClick,
   onDeckClick,
+  onCardDragStart,
+  onCardDragEnd,
   cardOverlay,
   deckOverlay,
 }: Props) {
@@ -143,6 +147,12 @@ export default function Board({
                     ? () => onCardClick(tier, slot)
                     : undefined
                 }
+                onDragStart={
+                  card && onCardDragStart
+                    ? () => onCardDragStart(tier, slot)
+                    : undefined
+                }
+                onDragEnd={onCardDragEnd}
               />
               {cardOverlay?.(tier, slot)}
             </DealIn>

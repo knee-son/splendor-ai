@@ -14,6 +14,9 @@ interface Props {
   hint?: boolean;
   selected?: boolean;
   onClick?: () => void;
+  /** makes the card draggable (HTML drag and drop) */
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   children?: React.ReactNode;
   className?: string;
 }
@@ -26,6 +29,8 @@ export default function Card({
   hint,
   selected,
   onClick,
+  onDragStart,
+  onDragEnd,
   children,
   className = "",
 }: Props) {
@@ -53,6 +58,17 @@ export default function Card({
             }
           : undefined
       }
+      draggable={!!onDragStart}
+      onDragStart={
+        onDragStart
+          ? (e) => {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(card.id));
+              onDragStart();
+            }
+          : undefined
+      }
+      onDragEnd={onDragEnd}
       style={style}
       className={`group relative shrink-0 overflow-hidden rounded-xl bg-velvet-800 transition duration-200 [container-type:size]
         ${onClick ? "cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_30px_-10px_rgba(0,0,0,.9)]" : ""}
