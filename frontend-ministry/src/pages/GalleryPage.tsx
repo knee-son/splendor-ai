@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Card from "@/components/game/Card";
 import Noble from "@/components/game/Noble";
+import NobleDetail from "@/components/game/NobleDetail";
 import {
   GEMS,
   NOBLE_TITLES,
@@ -21,6 +22,7 @@ export default function GalleryPage() {
   const [gem, setGem] = useState<Gem | "all">("all");
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [openNoble, setOpenNoble] = useState<NobleType | null>(null);
 
   useEffect(() => {
     Promise.all([api.cards(), api.nobles()])
@@ -102,12 +104,16 @@ export default function GalleryPage() {
             </div>
           ))}
         {nobles.map((n) => (
-          <div key={n.name} className="text-center">
+          <button
+            key={n.name}
+            onClick={() => setOpenNoble({ ...n, prestige: n.prestige ?? 3 })}
+            className="cursor-pointer text-center transition hover:-translate-y-1"
+          >
             <Noble noble={{ ...n, prestige: n.prestige ?? 3 }} />
             <div className="mt-1.5 font-serif text-sm text-stone-300 italic">
               {NOBLE_TITLES[n.name] ?? n.name}
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -140,6 +146,9 @@ export default function GalleryPage() {
           </div>
         </section>
       ))}
+      {openNoble && (
+        <NobleDetail noble={openNoble} onClose={() => setOpenNoble(null)} />
+      )}
     </div>
   );
 }

@@ -219,6 +219,64 @@ export const NOBLE_TITLES: Record<string, string> = {
   sultan: "The Sultan",
 };
 
+// Flavour text for the noble detail view. Each piece of lore ties the
+// figure's history to the gems their tile demands.
+export const NOBLE_LORE: Record<
+  string,
+  { epithet: string; era: string; lore: string }
+> = {
+  magellan: {
+    epithet: "The Admiral of the Ocean Sea",
+    era: "1451 – 1506",
+    lore: "He sailed west looking for the spice ports of the Indies and never admitted he had found somewhere else. He came home with gold and parrots, and with promises of more. To the merchant houses of Seville he would say only this: bring me the diamond that guides a pilot by starlight, the ruby that pays a crew, and the onyx that keeps a ledger honest. With those he could fit out a fourth voyage.",
+  },
+  teresa: {
+    epithet: "The Reformer of Carmel",
+    era: "1515 – 1582",
+    lore: "In her writings she pictured the soul as a castle carved from a single diamond, with many rooms. Her convents were poor, but their patrons were not. She takes sapphire for the heavens, emerald for the gardens of her cloisters and ruby for the hearts she turned. She never keeps them. Every stone goes into stone walls, and seventeen new houses rise across Castile.",
+  },
+  victoria: {
+    epithet: "Empress of the Jewel in the Crown",
+    era: "1819 – 1901",
+    lore: "Her reign outlasted ministers, wars and most of the century. She grieved forty years in black and still made sure the crown jewels were cut again and again. She wants emeralds from the mines of Muzo and rubies from Burma. A trader who brings both may find a royal warrant above the shop door.",
+  },
+  isabella: {
+    epithet: "The Catholic Queen",
+    era: "1451 – 1504",
+    lore: "Legend says she pawned her own jewels to pay for a Genoese sailor's mad voyage. The truth is duller, and she likes the legend better. A queen who unites two crowns knows the price of every alliance in diamond, sapphire and emerald. She is also patient enough to pay it.",
+  },
+  joan: {
+    epithet: "The Maid of Orléans",
+    era: "c. 1412 – 1431",
+    lore: "A farmer's daughter who heard saints in her father's garden and led an army at seventeen. She cares nothing for ornament. Diamond means clarity of purpose to her, and onyx means the armour she wore at the siege. Merchants who outfit her cause are remembered long after the bonfire at Rouen.",
+  },
+  korina: {
+    epithet: "The Queen of His Heart",
+    era: "1597 – 1674",
+    lore: "Young Gustavus Adolphus wanted to marry her, and his mother made sure he couldn't. Ebba married a general instead and outlived them both. She ran her own estates, mines and forges in a kingdom of iron. Her standards are cold and exact: diamond, sapphire and onyx, the colours of a Swedish winter.",
+  },
+  legaspi: {
+    epithet: "Adelantado of the Islands",
+    era: "c. 1502 – 1572",
+    lore: "He crossed the Pacific from New Spain and founded Manila. That made it the hub of the galleon trade, where silver from the Americas met silk and porcelain from the East. He judges a trader by whether they can deal in three worlds at once: emerald from the New World, ruby from the Old, and onyx to settle the bill.",
+  },
+  pastor: {
+    epithet: "Shepherd of the Parish",
+    era: "date unknown",
+    lore: "No chronicle records his name. Every village knows him anyway. He blesses the harvest, buries the dead and keeps the parish register. He is a quiet man, yet stranger donations pass through his collection plate than through any bank: clear diamonds and deep sapphires, left anonymously by merchants who want their sins forgotten.",
+  },
+  peter: {
+    epithet: "The Great",
+    era: "1672 – 1725",
+    lore: "He worked in Dutch shipyards under a false name, pulled teeth for fun and built a capital on a swamp. Pyotr Alekseyevich respects craft above birth. He demands ruby for the fire of the forge and onyx for the iron it shapes. A trader who supplies both is worth more to Russia than a prince.",
+  },
+  sultan: {
+    epithet: "Lord of Two Seas",
+    era: "the Golden Age",
+    lore: "Caravans from Samarkand and galleys from Venice both end at his gate. His treasury holds an emerald as big as a fist and a throne set with sapphires. He has nothing he needs to buy. He receives merchants only for the pleasure of being outdone, and few have managed it.",
+  },
+};
+
 // ---------------------------------------------------------------- api
 
 export const API = import.meta.env.VITE_HTTP_URL ?? "http://127.0.0.1:5000";
