@@ -137,6 +137,181 @@ body {
   animation: float-slow 6s ease-in-out infinite;
 }
 
+/* ---------- landing page ---------- */
+
+/* Gold light that follows the cursor (vars set from LandingPage). */
+.landing-spotlight {
+  background: radial-gradient(
+    520px circle at var(--px, 50%) var(--py, 50%),
+    rgba(233, 207, 122, 0.13),
+    rgba(233, 207, 122, 0.04) 35%,
+    transparent 65%
+  );
+  opacity: var(--spot, 0);
+  transition: opacity 0.6s ease;
+}
+
+/* Chips drift opposite the cursor, deeper chips drift more. */
+.landing-parallax {
+  transform: translate(
+    calc(var(--mx) * var(--depth) * -1),
+    calc(var(--my) * var(--depth) * -1)
+  );
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The card fan leans toward the cursor. */
+.landing-fan {
+  perspective: 1200px;
+}
+.landing-fan > .landing-deal {
+  transform-style: preserve-3d;
+}
+.landing-fan {
+  transform: rotateX(calc(var(--my) * -7deg)) rotateY(calc(var(--mx) * 10deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+/* Sheen on cards that slides with the cursor. */
+.landing-glare {
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 240, 200, 0.22) 48%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  background-position: calc(50% - var(--mx) * 60%) 0;
+  opacity: calc(0.35 + var(--spot) * 0.65);
+  mix-blend-mode: screen;
+  transition:
+    background-position 0.4s ease,
+    opacity 0.6s ease;
+}
+
+/* Zero-gravity chips: a slow wandering drift plus an endless tumble. */
+@keyframes landing-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(var(--p1));
+  }
+  66% {
+    transform: translate3d(var(--p2));
+  }
+  85% {
+    transform: translate3d(var(--p3));
+  }
+}
+.landing-drift {
+  animation: landing-drift 24s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+@keyframes landing-tumble {
+  from {
+    transform: rotate3d(var(--axis), 0turn);
+  }
+  to {
+    transform: rotate3d(var(--axis), 1turn);
+  }
+}
+.landing-tumble {
+  animation: landing-tumble 30s linear infinite;
+  transform-style: preserve-3d;
+}
+/* Cards are dealt from below the fold and fan out into place. */
+@keyframes landing-deal {
+  0% {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), 70vh) rotate(0deg) scale(0.85);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: var(--final);
+  }
+}
+.landing-deal {
+  transform: var(--final);
+  animation: landing-deal 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.08) backwards;
+}
+
+@keyframes landing-noble {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: var(--final);
+  }
+}
+.landing-noble {
+  transform: var(--final);
+  animation: landing-noble 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.landing-rise {
+  animation: landing-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes landing-spark {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(var(--s)) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      scale(0) rotate(180deg);
+  }
+}
+.landing-spark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle, #fff6d6 0%, #e9cf7a 40%, transparent 70%);
+  clip-path: polygon(
+    50% 0,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0 50%,
+    39% 39%
+  );
+  animation: landing-spark 0.8s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-deal,
+  .landing-noble,
+  .landing-rise,
+  .landing-drift,
+  .landing-tumble,
+  .float-slow {
+    animation: none;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
 }
