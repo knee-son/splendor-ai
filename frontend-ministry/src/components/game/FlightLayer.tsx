@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FLIGHT_MS, type Flight } from "@/lib/flights";
 import Card, { CardBack } from "./Card";
 import Noble from "./Noble";
@@ -7,6 +8,8 @@ import Token from "./Token";
 const TOKEN_PX = 32;
 const EASING = "cubic-bezier(0.3, 0, 0.2, 1)";
 const TIMEOUT_SLACK_MS = 200;
+/** Cards (and backs) shrink to about this scale as they land. */
+const CARD_END_SCALE = 0.35;
 
 interface Copy {
   id: number;
@@ -68,7 +71,7 @@ function measure(f: Flight, id: number): Copy | null {
   } else if (f.kind === "noble") {
     scale = fitScale(from, to, 0.5);
   } else {
-    scale = 0.35;
+    scale = CARD_END_SCALE;
   }
 
   // A zero-width target (an empty row) is aimed at its left edge, which is
@@ -188,6 +191,8 @@ export function useFlights(): {
     return new Promise<() => void>((resolve) => {
       let remaining = list.length;
       const maxDelay = Math.max(...list.map((c) => c.flight.delay));
+      // finish may run again (timeout, oncancel, cancel); resolve and
+      // clearTimeout are idempotent, so that is harmless.
       const finish = () => {
         clearTimeout(timer);
         resolve(restore);
@@ -197,7 +202,9 @@ export function useFlights(): {
       const land = () => {
         if (--remaining <= 0) finish();
       };
-      setCopies(list.map((c) => ({ ...c, land })));
+      // Flush now so the copies mount in the same frame the sources hide;
+      // run is called from async code where React wouldn't flush sync.
+      flushSync(() => setCopies(list.map((c) => ({ ...c, land }))));
     });
   }, []);
 
