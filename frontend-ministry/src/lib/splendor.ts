@@ -190,19 +190,19 @@ export const SEAT_INFO: Record<
     icon: "person",
   },
   mcts: {
-    title: "Grandmaster",
+    title: "Nightmare",
     blurb: "Monte Carlo search · thinks ahead",
-    icon: "psychology",
+    icon: "skull",
   },
   greedy: {
-    title: "Merchant",
+    title: "Knight",
     blurb: "Sharp heuristics · plays fast",
-    icon: "storefront",
+    icon: "swords",
   },
   random: {
-    title: "Apprentice",
+    title: "Peasant",
     blurb: "Random moves · a gentle start",
-    icon: "casino",
+    icon: "psychiatry",
   },
 };
 

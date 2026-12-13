@@ -247,7 +247,7 @@ export default function ArenaPage() {
                 Pick a lineup and let the machines duel.
               </p>
               <p className="mt-1 text-sm text-stone-500">
-                Grandmaster searches hundreds of possible futures per move.
+                Nightmare searches hundreds of possible futures per move.
               </p>
             </div>
           )}
