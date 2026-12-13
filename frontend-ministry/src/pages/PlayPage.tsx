@@ -488,7 +488,7 @@ export default function PlayPage() {
       <div className="animate-deal absolute inset-x-2 bottom-2 z-20 flex flex-col gap-1">
         <OverlayButton
           primary
-          icon="shopping_bag"
+          icon="toll"
           label="Buy"
           disabled={!legal.has(`buy:${tier}:${slot}`)}
           onClick={() => act({ type: "buy", tier, slot })}
@@ -509,7 +509,7 @@ export default function PlayPage() {
       <div className="animate-deal absolute inset-x-2 bottom-2 z-20">
         <OverlayButton
           icon="visibility_off"
-          label="Reserve blind"
+          label="Blind reserve"
           disabled={!legal.has(`reserve_deck:${tier}`)}
           onClick={() => act({ type: "reserve_deck", tier })}
         />
@@ -522,9 +522,13 @@ export default function PlayPage() {
 
   return (
     <div
-      className="flex h-full flex-col"
+      className="flex h-full flex-col [--center-w:calc(100vw-40px)] lg:[--center-w:calc(100vw-580px)] xl:[--center-w:calc(100vw-700px)]"
       style={{
-        ["--card-h" as string]: "clamp(101px, 17.6vh, 205px)",
+        // Cards grow with the window's height, but never wider than the
+        // centre column allows: one tier row is a deck + 4 cards, about
+        // 3.8 card-heights wide plus gaps.
+        ["--card-h" as string]:
+          "clamp(64px, min(17.6vh, (var(--center-w) - 80px) / 3.8), 205px)",
         ["--noble-s" as string]: "calc(var(--card-h) * 0.674)",
       }}
       onClick={() => setSelCard(null)}
@@ -543,7 +547,7 @@ export default function PlayPage() {
           SPLENDOR·AI
         </Link>
         <div className="flex items-center gap-3 font-display text-sm tracking-widest text-gold-100">
-          ROUND {state.round}
+          TURN {state.round}
           {state.final_round && !over && (
             <span className="rounded-full bg-rose-500/20 px-3 py-0.5 text-xs text-rose-200 ring-1 ring-rose-400/50">
               FINAL ROUND
@@ -569,9 +573,9 @@ export default function PlayPage() {
         </div>
       )}
 
-      <main className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)_340px] gap-5 p-5">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 lg:grid-cols-[220px_minmax(0,1fr)_280px] lg:overflow-visible xl:grid-cols-[280px_minmax(0,1fr)_340px]">
         {/* players */}
-        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+        <aside className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] content-start gap-3 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto">
           {state.players.map((p, i) => (
             <PlayerPanel
               key={i}
@@ -590,9 +594,9 @@ export default function PlayPage() {
         </aside>
 
         {/* board + hand */}
-        <section className="flex min-h-0 flex-col items-center justify-between gap-4">
+        <section className="flex flex-col items-center justify-between gap-4 lg:min-h-0">
           <Board
-            className="min-h-0 flex-1"
+            className="flex-1 lg:min-h-0"
             state={state}
             legal={humanTurn ? legal : undefined}
             hintKey={hintKey}
@@ -606,12 +610,23 @@ export default function PlayPage() {
               canPick
                 ? (tier, slot) => {
                     setSel([]);
-                    setSelCard({ kind: "market", tier, slot });
+                    setSelCard((s) =>
+                      s?.kind === "market" && s.tier === tier && s.slot === slot
+                        ? null
+                        : { kind: "market", tier, slot },
+                    );
                   }
                 : undefined
             }
             onDeckClick={
-              canPick ? (tier) => setSelCard({ kind: "deck", tier }) : undefined
+              canPick
+                ? (tier) =>
+                    setSelCard((s) =>
+                      s?.kind === "deck" && s.tier === tier
+                        ? null
+                        : { kind: "deck", tier },
+                    )
+                : undefined
             }
             onCardDragStart={
               canPick
@@ -652,7 +667,7 @@ export default function PlayPage() {
                 {split ? (
                   <>
                     <DropZone
-                      icon="shopping_bag"
+                      icon="toll"
                       label="Buy"
                       enabled
                       active={dropSide === "buy"}
@@ -668,7 +683,7 @@ export default function PlayPage() {
                 ) : canReserve ? (
                   <DropZone
                     icon={blind ? "visibility_off" : "bookmark_add"}
-                    label={blind ? "Drop to reserve blind" : "Drop to reserve"}
+                    label={blind ? "Drop to blind reserve" : "Drop to reserve"}
                     enabled
                     active={dropSide === "reserve"}
                   />
@@ -713,7 +728,10 @@ export default function PlayPage() {
             </div>
             <div className="h-14 w-px bg-gold-500/20" />
             <div
-              className="flex flex-1 items-center gap-3"
+              // Fixed row height: reserved cards (and nobles) are taller
+              // than the token row and spill over the panel's edges rather
+              // than growing it.
+              className="flex h-14 flex-1 items-center gap-3"
               data-fly="hand-reserved"
             >
               <span className="font-display text-xs tracking-widest text-stone-400">
@@ -740,7 +758,12 @@ export default function PlayPage() {
                     }
                     onClick={
                       canPick
-                        ? () => setSelCard({ kind: "reserved", index: i })
+                        ? () =>
+                            setSelCard((s) =>
+                              s?.kind === "reserved" && s.index === i
+                                ? null
+                                : { kind: "reserved", index: i },
+                            )
                         : undefined
                     }
                   />
@@ -748,7 +771,7 @@ export default function PlayPage() {
                     <div className="absolute inset-x-1.5 bottom-1.5 z-20">
                       <OverlayButton
                         primary
-                        icon="shopping_bag"
+                        icon="toll"
                         label="Buy"
                         disabled={!legal.has(`buy_reserved:${i}`)}
                         onClick={() => act({ type: "buy_reserved", index: i })}
@@ -759,7 +782,7 @@ export default function PlayPage() {
               ))}
             </div>
             {me.nobles.length > 0 && (
-              <div className="flex gap-2">
+              <div className="flex h-14 items-center gap-2">
                 {me.nobles.map((n) => (
                   <Noble
                     key={n.name}
@@ -774,7 +797,7 @@ export default function PlayPage() {
 
         {/* bank, coach, log */}
         <aside
-          className="flex min-h-0 flex-col gap-4"
+          className="grid gap-4 sm:grid-cols-2 lg:flex lg:min-h-0 lg:flex-col [&>*:last-child]:min-h-56 sm:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:min-h-0"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="panel p-4">
