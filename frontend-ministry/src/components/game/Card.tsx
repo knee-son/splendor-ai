@@ -130,6 +130,32 @@ export default function Card({
   );
 }
 
+const BACK_METALS: Record<
+  number,
+  { filter: string; sheen: string; rim: string }
+> = {
+  1: {
+    filter:
+      "sepia(1) saturate(2.4) hue-rotate(-22deg) brightness(0.78) contrast(1.1)",
+    sheen:
+      "linear-gradient(135deg, rgba(255,214,180,.55) 0%, transparent 45%, rgba(60,20,5,.6) 100%)",
+    rim: "rgba(214,128,78,.85)",
+  },
+  2: {
+    filter: "grayscale(1) brightness(0.82) contrast(1.2)",
+    sheen:
+      "linear-gradient(135deg, rgba(255,255,255,.5) 0%, rgba(190,210,230,.1) 45%, rgba(20,30,45,.6) 100%)",
+    rim: "rgba(214,224,236,.85)",
+  },
+  3: {
+    filter:
+      "sepia(1) saturate(2.1) hue-rotate(4deg) brightness(0.86) contrast(1.12)",
+    sheen:
+      "linear-gradient(135deg, rgba(255,240,190,.5) 0%, transparent 45%, rgba(70,40,0,.55) 100%)",
+    rim: "rgba(247,206,104,.9)",
+  },
+};
+
 export function CardBack({
   tier,
   height = "var(--card-h)",
@@ -150,7 +176,9 @@ export function CardBack({
   hint?: boolean;
   className?: string;
 }) {
-  const tint = ["", "#2f6b3e", "#b07a1c", "#2b4f9c"][tier];
+  // Tiers climb in metal: I copper, II silver, III gold. Each recolours the
+  // beige engraving with a filter, then a sheen and a rim in that metal.
+  const metal = BACK_METALS[tier] ?? BACK_METALS[1];
   return (
     <div
       onClick={
@@ -180,16 +208,21 @@ export function CardBack({
         alt="deck"
         draggable={false}
         className="absolute inset-0 h-full w-full object-cover"
+        style={{ filter: metal.filter }}
       />
       <div
-        className="absolute inset-0 mix-blend-multiply"
-        style={{ background: tint, opacity: 0.55 }}
+        className="absolute inset-0 mix-blend-soft-light"
+        style={{ background: metal.sheen }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0 rounded-xl"
+        style={{ boxShadow: `inset 0 0 0 2px ${metal.rim}` }}
       />
       <div className="absolute inset-x-0 bottom-[6%] flex justify-center gap-[3cqh]">
         {Array.from({ length: tier }, (_, i) => (
           <span
             key={i}
-            className="rounded-full bg-gold-100 shadow"
+            className="rounded-full bg-gold-100 shadow ring-1 ring-black/60"
             style={{ width: "5cqh", height: "5cqh" }}
           />
         ))}
