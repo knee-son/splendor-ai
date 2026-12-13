@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   cardArt,
@@ -115,10 +121,96 @@ function SpaceChip({ token, size }: { token: TokenType; size: number }) {
   );
 }
 
+// A clicked chip gets knocked away from the click and set spinning, then
+// space friction and a soft tether ease it back to where it was floating.
+type Kick = {
+  el: HTMLDivElement | null;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number; // degrees, about `axis`
+  vs: number;
+  axis: string;
+};
+const KICK_SPEED = 900; // px/s handed to a chip by one click
+const KICK_SPIN = 900; // deg/s
+const DRAG = 1.6; // velocity decay per second (exponential)
+const TETHER = 6; // spring pulling the chip home
+const SPIN_DRAG = 1.1;
+
 export default function LandingPage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<HTMLDivElement>(null);
   const [chips] = useState(makeChips);
+  const kicks = useRef<Kick[]>(
+    chips.map(() => ({
+      el: null,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      spin: 0,
+      vs: 0,
+      axis: "0, 0, 1",
+    })),
+  );
+  const kickFrame = useRef(0);
+
+  useEffect(() => () => cancelAnimationFrame(kickFrame.current), []);
+
+  const stepKicks = (last: number) => (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    const decay = Math.exp(-DRAG * dt);
+    const spinDecay = Math.exp(-SPIN_DRAG * dt);
+    let moving = false;
+    for (const k of kicks.current) {
+      k.vx = (k.vx - k.x * TETHER * dt) * decay;
+      k.vy = (k.vy - k.y * TETHER * dt) * decay;
+      k.x += k.vx * dt;
+      k.y += k.vy * dt;
+      k.vs *= spinDecay;
+      k.spin = (k.spin + k.vs * dt) % 360;
+      const still =
+        Math.abs(k.x) + Math.abs(k.y) < 0.3 &&
+        Math.abs(k.vx) + Math.abs(k.vy) < 2 &&
+        Math.abs(k.vs) < 2;
+      if (still) {
+        k.x = k.y = k.vx = k.vy = k.vs = 0;
+      } else {
+        moving = true;
+      }
+      if (k.el)
+        k.el.style.transform = `translate3d(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px, 0) rotate3d(${k.axis}, ${k.spin.toFixed(1)}deg)`;
+    }
+    kickFrame.current = moving ? requestAnimationFrame(stepKicks(now)) : 0;
+  };
+
+  const kickChip = (i: number, e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const k = kicks.current[i];
+    const r = e.currentTarget.getBoundingClientRect();
+    let dx = r.left + r.width / 2 - e.clientX;
+    let dy = r.top + r.height / 2 - e.clientY;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) {
+      const a = Math.random() * Math.PI * 2;
+      dx = Math.cos(a);
+      dy = Math.sin(a);
+    } else {
+      dx /= len;
+      dy /= len;
+    }
+    // an off-centre hit pushes harder sideways and spins harder
+    const off = Math.min(1, len / (r.width / 2));
+    k.vx += dx * KICK_SPEED * (0.7 + 0.3 * off);
+    k.vy += dy * KICK_SPEED * (0.7 + 0.3 * off);
+    // flip about the axis perpendicular to the push, like a struck coin
+    k.axis = `${(-dy).toFixed(2)}, ${dx.toFixed(2)}, 0.3`;
+    k.vs = KICK_SPIN * (0.5 + off) * sign();
+    if (!kickFrame.current)
+      kickFrame.current = requestAnimationFrame(stepKicks(performance.now()));
+  };
 
   // Cursor-driven effects: write CSS vars on the root (no React re-renders),
   // and drop a short-lived gold sparkle trail.
@@ -207,36 +299,45 @@ export default function LandingPage() {
             }
           >
             <div
-              className="landing-rise"
-              style={{
-                animationDelay: `${0.6 + i * 0.08}s`,
-                transformStyle: "preserve-3d",
+              ref={(el) => {
+                kicks.current[i].el = el;
               }}
+              onPointerDown={(e) => kickChip(i, e)}
+              className="pointer-events-auto cursor-pointer"
+              style={{ transformStyle: "preserve-3d" }}
             >
               <div
-                className="landing-drift"
-                style={
-                  {
-                    animationDuration: `${c.drift}s`,
-                    animationDelay: `${c.driftDelay}s`,
-                    "--p1": `${c.path[0][0]}px, ${c.path[0][1]}px, ${c.path[0][2]}px`,
-                    "--p2": `${c.path[1][0]}px, ${c.path[1][1]}px, ${c.path[1][2]}px`,
-                    "--p3": `${c.path[2][0]}px, ${c.path[2][1]}px, ${c.path[2][2]}px`,
-                  } as CSSProperties
-                }
+                className="landing-rise"
+                style={{
+                  animationDelay: `${0.6 + i * 0.08}s`,
+                  transformStyle: "preserve-3d",
+                }}
               >
                 <div
-                  className="landing-tumble"
+                  className="landing-drift"
                   style={
                     {
-                      "--axis": c.axis,
-                      animationDuration: `${c.spin}s`,
-                      animationDelay: `${c.spinDelay}s`,
-                      animationDirection: c.spinDir,
+                      animationDuration: `${c.drift}s`,
+                      animationDelay: `${c.driftDelay}s`,
+                      "--p1": `${c.path[0][0]}px, ${c.path[0][1]}px, ${c.path[0][2]}px`,
+                      "--p2": `${c.path[1][0]}px, ${c.path[1][1]}px, ${c.path[1][2]}px`,
+                      "--p3": `${c.path[2][0]}px, ${c.path[2][1]}px, ${c.path[2][2]}px`,
                     } as CSSProperties
                   }
                 >
-                  <SpaceChip token={c.token} size={c.size} />
+                  <div
+                    className="landing-tumble"
+                    style={
+                      {
+                        "--axis": c.axis,
+                        animationDuration: `${c.spin}s`,
+                        animationDelay: `${c.spinDelay}s`,
+                        animationDirection: c.spinDir,
+                      } as CSSProperties
+                    }
+                  >
+                    <SpaceChip token={c.token} size={c.size} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -250,14 +351,14 @@ export default function LandingPage() {
         className="pointer-events-none absolute inset-0 z-20"
       />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center gap-[clamp(0.6rem,2.6vh,2rem)] px-6 py-[clamp(0.75rem,3vh,2.5rem)]">
+      <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-6xl flex-col [&>*]:pointer-events-auto items-center justify-center gap-[clamp(0.6rem,2.6vh,2rem)] px-6 py-[clamp(0.75rem,3vh,2.5rem)]">
         <div className="landing-rise flex items-center gap-3 font-display whitespace-nowrap text-[clamp(0.6rem,min(1.6vh,3vw),0.875rem)] tracking-[0.5em] text-gold-300">
           <span className="hidden h-px w-12 bg-gold-500/50 sm:block" /> AN AI
           THAT TEACHES YOU{" "}
           <span className="hidden h-px w-12 bg-gold-500/50 sm:block" />
         </div>
         <h1
-          className="landing-rise -mt-[clamp(0.2rem,1vh,0.75rem)] text-center font-display text-[min(10vh,9.5vw,6rem)] leading-none font-black tracking-[0.12em] gold-text"
+          className="landing-rise pointer-events-none -mt-[clamp(0.2rem,1vh,0.75rem)] text-center font-display text-[min(10vh,9.5vw,6rem)] leading-none font-black tracking-[0.12em] gold-text"
           style={{ animationDelay: "0.08s" }}
         >
           SPLENDOR·AI
