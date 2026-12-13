@@ -1,0 +1,9 @@
+# runtime-only deps for the deployed API (requirements.txt also has dev/notebook tools)
+fastapi==0.121.3
+starlette==0.50.0
+pydantic==2.12.4
+uvicorn[standard]==0.38.0
+websockets==15.0.1
+python-dotenv==1.1.1
+numpy==2.3.4
+gymnasium==1.2.1

@@ -17,6 +17,7 @@ WebSocket
 
 import asyncio
 import json
+import os
 import random
 import uuid
 from collections import Counter
@@ -33,10 +34,18 @@ MAX_GAMES = 200
 
 app = FastAPI(title="Splendor AI")
 
-tunnel = FRONTEND_TUNNEL_URL
+# extra allowed origins: the dev tunnel plus FRONTEND_ORIGINS (comma-separated,
+# e.g. the deployed frontend's URL)
+origins = [
+    o.strip().rstrip("/")
+    for o in os.getenv("FRONTEND_ORIGINS", "").split(",")
+    if o.strip()
+]
+if FRONTEND_TUNNEL_URL:
+    origins.append(FRONTEND_TUNNEL_URL)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[tunnel] if tunnel else [],
+    allow_origins=origins,
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
