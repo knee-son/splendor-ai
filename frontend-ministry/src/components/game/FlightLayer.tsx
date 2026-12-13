@@ -142,6 +142,7 @@ function renderPiece(c: Copy): React.ReactNode {
 export function useFlights(): {
   layer: React.ReactNode;
   run(flights: Flight[]): Promise<() => void>;
+  cancel(): void;
 } {
   const [copies, setCopies] = useState<Copy[]>([]);
   const started = useRef(new Set<number>());
@@ -208,6 +209,9 @@ export function useFlights(): {
     });
   }, []);
 
+  // Drop any in-flight copies now (new game, leaving the table).
+  const cancel = useCallback(() => restoreRef.current(), []);
+
   useEffect(() => () => restoreRef.current(), []);
 
   const start = useCallback((el: HTMLDivElement | null, c: Copy) => {
@@ -238,5 +242,5 @@ export function useFlights(): {
     </div>
   );
 
-  return { layer, run };
+  return { layer, run, cancel };
 }

@@ -95,7 +95,7 @@ export default function PlayPage() {
   const [stats, setStats] = useState<Record<number, MoveStat[]>>({});
   const [showResult, setShowResult] = useState(true);
   const requested = useRef<string | null>(null);
-  const { layer, run } = useFlights();
+  const { layer, run, cancel } = useFlights();
   const viewRef = useRef<GameView | null>(null);
   const gameRef = useRef<string | null>(null);
 
@@ -127,9 +127,14 @@ export default function PlayPage() {
         setView(next);
         return;
       }
-      const restore = await run(
-        planFlights(prev.state, next.state, handIndex(prev)),
-      );
+      let restore = () => {};
+      try {
+        restore = await run(
+          planFlights(prev.state, next.state, handIndex(prev)),
+        );
+      } catch {
+        // animation is cosmetic: fall through and commit
+      }
       if (gameRef.current !== next.id) {
         restore();
         return;
@@ -141,29 +146,38 @@ export default function PlayPage() {
     [run],
   );
 
-  const start = useCallback(async (s: SeatKind[]) => {
-    setError(null);
-    setSeats(s);
-    setStats({});
-    setAdvice(null);
-    setSel([]);
-    setSelCard(null);
-    setShowResult(true);
-    setView(null);
-    viewRef.current = null;
-    gameRef.current = null;
-    requested.current = null;
-    try {
-      const g = await api.newGame(s);
-      gameRef.current = g.id;
-      viewRef.current = g;
-      setView(g);
-    } catch (e) {
-      setError(
-        `Couldn't reach the backend (${(e as Error).message}). Is it running on port 5000?`,
-      );
-    }
-  }, []);
+  const start = useCallback(
+    async (s: SeatKind[]) => {
+      setError(null);
+      setSeats(s);
+      setStats({});
+      setAdvice(null);
+      setSel([]);
+      setSelCard(null);
+      setShowResult(true);
+      setView(null);
+      viewRef.current = null;
+      gameRef.current = null;
+      cancel();
+      requested.current = null;
+      try {
+        const g = await api.newGame(s);
+        gameRef.current = g.id;
+        viewRef.current = g;
+        setView(g);
+      } catch (e) {
+        setError(
+          `Couldn't reach the backend (${(e as Error).message}). Is it running on port 5000?`,
+        );
+      }
+    },
+    [cancel],
+  );
+
+  const newTable = useCallback(() => {
+    cancel();
+    setSeats(null);
+  }, [cancel]);
 
   // ----- bots take their turns
   useEffect(() => {
@@ -370,7 +384,7 @@ export default function PlayPage() {
           <button className="btn-ghost" onClick={() => start(seats)}>
             Rematch
           </button>
-          <button className="btn-ghost" onClick={() => setSeats(null)}>
+          <button className="btn-ghost" onClick={() => newTable()}>
             New table
           </button>
         </div>
@@ -626,7 +640,7 @@ export default function PlayPage() {
           names={names}
           stats={stats}
           onRematch={() => start(seats)}
-          onNewTable={() => setSeats(null)}
+          onNewTable={() => newTable()}
           onClose={() => setShowResult(false)}
         />
       )}
