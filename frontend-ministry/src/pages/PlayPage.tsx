@@ -117,8 +117,12 @@ export default function PlayPage() {
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState<Gem[]>([]);
   const [selCard, setSelCard] = useState<Selection>(null);
-  // market card being dragged, and which zone of your area it's over
-  const [drag, setDrag] = useState<{ tier: number; slot: number } | null>(null);
+  // card being dragged (slot null: the top of a deck pile, for a blind
+  // reserve), and which zone of your area it's over
+  const [drag, setDrag] = useState<{
+    tier: number;
+    slot: number | null;
+  } | null>(null);
   const [dropSide, setDropSide] = useState<"buy" | "reserve" | null>(null);
   const [coachOn, setCoachOn] = useState(false);
   const [advice, setAdvice] = useState<{
@@ -319,9 +323,10 @@ export default function PlayPage() {
   }
 
   const canPick = humanTurn && state.phase === "play" && !busy;
-  const dropFor = (t: number, s: number): DropOutcome =>
+  const dropFor = (t: number, s: number | null): DropOutcome =>
     canPick ? dropOutcome(legal, t, s) : "none";
   const dragOutcome = drag ? dropFor(drag.tier, drag.slot) : null;
+  const blind = drag?.slot === null;
 
   // anything buyable splits your area: buy on the left, reserve on the right
   const split = dragOutcome === "buy" || dragOutcome === "choose";
@@ -351,7 +356,9 @@ export default function PlayPage() {
     const side = sideAt(e);
     setDrag(null);
     setDropSide(null);
-    if (d && side) act({ type: side, ...d });
+    if (!d || !side) return;
+    if (d.slot === null) act({ type: "reserve_deck", tier: d.tier });
+    else act({ type: side, tier: d.tier, slot: d.slot });
   };
 
   const pending = gemsToAction(sel);
@@ -523,6 +530,15 @@ export default function PlayPage() {
                   }
                 : undefined
             }
+            onDeckDragStart={
+              canPick
+                ? (tier) => {
+                    setSel([]);
+                    setSelCard(null);
+                    setDrag({ tier, slot: null });
+                  }
+                : undefined
+            }
             onCardDragEnd={() => {
               setDrag(null);
               setDropSide(null);
@@ -559,15 +575,15 @@ export default function PlayPage() {
                   </>
                 ) : canReserve ? (
                   <DropZone
-                    icon="bookmark_add"
-                    label="Drop to reserve"
+                    icon={blind ? "visibility_off" : "bookmark_add"}
+                    label={blind ? "Drop to reserve blind" : "Drop to reserve"}
                     enabled
                     active={dropSide === "reserve"}
                   />
                 ) : (
                   <DropZone
                     icon="block"
-                    label="Can't take this card"
+                    label={blind ? "Can't reserve" : "Can't take this card"}
                     enabled={false}
                     active={false}
                   />

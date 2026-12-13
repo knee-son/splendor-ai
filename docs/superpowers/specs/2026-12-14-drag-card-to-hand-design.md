@@ -9,9 +9,11 @@ make the same choice. Clicking stays as it is.
 
 ## Behaviour
 
-- Only market cards that are face up can be dragged, and only while you can
-  act (`canPick`: your turn, play phase, not busy). The deck piles and your
-  reserved cards can't be dragged.
+- Face-up market cards and non-empty deck piles can be dragged, only while
+  you can act (`canPick`: your turn, play phase, not busy). Your reserved
+  cards can't be dragged.
+- Dragging a deck pile is a blind reserve: the whole area says "Drop to
+  reserve blind", or "Can't reserve" in red when `reserve_deck:t` isn't legal.
 - While you drag, your area lights up as drop zones:
   - you can buy it: the area splits in two, with **Buy** on the left half and
     **Reserve** on the right. If reserving isn't allowed (you already hold
@@ -23,7 +25,7 @@ make the same choice. Clicking stays as it is.
 - The zone under the cursor is highlighted. Dropping on a zone makes that move
   straight away, with no extra confirmation.
 - Whether a move is legal comes from the server's existing `legal` set
-  (`buy:t:s`, `reserve:t:s`). No new game rules.
+  (`buy:t:s`, `reserve:t:s`, `reserve_deck:t`). No new game rules.
 
 ## Approaches
 

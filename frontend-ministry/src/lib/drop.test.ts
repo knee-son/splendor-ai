@@ -25,3 +25,14 @@ test("nothing legal: none", () => {
 test("another slot's moves don't count", () => {
   assert.equal(dropOutcome(new Set(["buy:1:3", "reserve:2:2"]), 1, 2), "none");
 });
+
+test("deck pile: reserve blind when allowed", () => {
+  assert.equal(dropOutcome(new Set(["reserve_deck:2"]), 2, null), "reserve");
+});
+
+test("deck pile: none when blind reserve isn't allowed", () => {
+  assert.equal(
+    dropOutcome(new Set(["reserve_deck:3", "reserve:2:0"]), 2, null),
+    "none",
+  );
+});

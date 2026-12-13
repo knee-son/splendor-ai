@@ -135,6 +135,8 @@ export function CardBack({
   height = "var(--card-h)",
   count,
   onClick,
+  onDragStart,
+  onDragEnd,
   hint,
   className = "",
 }: {
@@ -142,6 +144,9 @@ export function CardBack({
   height?: number | string;
   count?: number;
   onClick?: () => void;
+  /** makes the pile draggable (HTML drag and drop), for a blind reserve */
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   hint?: boolean;
   className?: string;
 }) {
@@ -156,6 +161,17 @@ export function CardBack({
             }
           : undefined
       }
+      draggable={!!onDragStart}
+      onDragStart={
+        onDragStart
+          ? (e) => {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", `deck:${tier}`);
+              onDragStart();
+            }
+          : undefined
+      }
+      onDragEnd={onDragEnd}
       style={{ height, aspectRatio: "4 / 5.4" }}
       className={`relative shrink-0 overflow-hidden rounded-xl ring-1 ring-black/60 shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] [container-type:size] ${onClick ? "cursor-pointer transition hover:-translate-y-1" : ""} ${hint ? "hint-glow" : ""} ${className}`}
     >

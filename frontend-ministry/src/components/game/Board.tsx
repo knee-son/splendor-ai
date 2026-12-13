@@ -13,6 +13,7 @@ interface Props {
   onDeckClick?: (tier: number) => void;
   onCardDragStart?: (tier: number, slot: number) => void;
   onCardDragEnd?: () => void;
+  onDeckDragStart?: (tier: number) => void;
   cardOverlay?: (tier: number, slot: number) => React.ReactNode;
   deckOverlay?: (tier: number) => React.ReactNode;
 }
@@ -92,6 +93,7 @@ export default function Board({
   onDeckClick,
   onCardDragStart,
   onCardDragEnd,
+  onDeckDragStart,
   cardOverlay,
   deckOverlay,
 }: Props) {
@@ -125,6 +127,12 @@ export default function Board({
                   ? () => onDeckClick(tier)
                   : undefined
               }
+              onDragStart={
+                onDeckDragStart && state.deck_counts[tier]
+                  ? () => onDeckDragStart(tier)
+                  : undefined
+              }
+              onDragEnd={onCardDragEnd}
               className={state.deck_counts[tier] ? "" : "opacity-20"}
             />
             {deckOverlay?.(tier)}
