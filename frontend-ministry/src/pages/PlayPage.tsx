@@ -13,6 +13,7 @@ import Token from "@/components/game/Token";
 import GameOver, { type MoveStat } from "@/components/game/GameOver";
 import SetupScreen from "@/components/game/SetupScreen";
 import { dropOutcome, type DropOutcome } from "@/lib/drop";
+import { hits, useTouchDrop } from "@/lib/touchDrag";
 import { planFlights } from "@/lib/flights";
 import {
   GEMS,
@@ -388,6 +389,14 @@ export default function PlayPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [sel, act]);
 
+  // a touch drag of a market card, onto your area (set once the game's up)
+  const handRef = useRef<HTMLDivElement>(null);
+  const onHandTouch = useRef<
+    ((x: number, y: number, drop: boolean) => void) | null
+  >(null);
+  useTouchDrop((x, y, drop) => onHandTouch.current?.(x, y, drop));
+  onHandTouch.current = null;
+
   if (!seats || !view || !state || !me) {
     return (
       <SetupScreen
@@ -407,15 +416,23 @@ export default function PlayPage() {
   // anything buyable splits your area: buy on the left, reserve on the right
   const split = dragOutcome === "buy" || dragOutcome === "choose";
   const canReserve = dragOutcome === "reserve" || dragOutcome === "choose";
-  const sideAt = (e: React.DragEvent<HTMLElement>) => {
+  const sideAt = (el: HTMLElement, x: number) => {
     if (!split) return dragOutcome === "reserve" ? "reserve" : null;
-    const r = e.currentTarget.getBoundingClientRect();
-    if (e.clientX < r.left + r.width / 2) return "buy";
+    const r = el.getBoundingClientRect();
+    if (x < r.left + r.width / 2) return "buy";
     return canReserve ? "reserve" : null;
+  };
+  const dropOn = (side: "buy" | "reserve" | null) => {
+    const d = drag;
+    setDrag(null);
+    setDropSide(null);
+    if (!d || !side) return;
+    if (d.slot === null) act({ type: "reserve_deck", tier: d.tier });
+    else act({ type: side, tier: d.tier, slot: d.slot });
   };
 
   const onHandDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    const side = sideAt(e);
+    const side = sideAt(e.currentTarget, e.clientX);
     if (side !== dropSide) setDropSide(side);
     if (side) {
       e.preventDefault();
@@ -428,13 +445,14 @@ export default function PlayPage() {
   };
   const onHandDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const d = drag;
-    const side = sideAt(e);
-    setDrag(null);
-    setDropSide(null);
-    if (!d || !side) return;
-    if (d.slot === null) act({ type: "reserve_deck", tier: d.tier });
-    else act({ type: side, tier: d.tier, slot: d.slot });
+    dropOn(sideAt(e.currentTarget, e.clientX));
+  };
+
+  onHandTouch.current = (x, y, drop) => {
+    if (!drag || !handRef.current) return;
+    const side = hits(handRef, x, y) ? sideAt(handRef.current, x) : null;
+    if (drop) dropOn(side);
+    else if (side !== dropSide) setDropSide(side);
   };
 
   const pending = gemsToAction(sel);
@@ -643,6 +661,7 @@ export default function PlayPage() {
           <div
             className="panel relative flex w-full max-w-[980px] items-center gap-6 px-5 py-3"
             onClick={(e) => e.stopPropagation()}
+            ref={handRef}
             onDragOver={onHandDragOver}
             onDragLeave={onHandDragLeave}
             onDrop={onHandDrop}

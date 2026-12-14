@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import Tooltip from "./Tooltip";
+import { useTouchDrag, useTouchDrop } from "@/lib/touchDrag";
 import { SEAT_INFO, type SeatKind } from "@/lib/splendor";
 
 const CHOICES: SeatKind[] = ["random", "greedy", "mcts", "human"];
@@ -80,12 +81,12 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
 
   // while dragging, place your seat by the cursor against the rows' resting
   // positions (not the animating ones) so rows don't flicker back and forth
-  const onDragOver = (e: DragEvent) => {
-    if (!dragging) return;
-    e.preventDefault();
+  const list = useRef<HTMLDivElement>(null);
+  const placeAt = (clientY: number) => {
+    const box = list.current;
+    if (!box) return;
     // offsetTop ignores transforms, so this is each row's resting spot
-    const box = e.currentTarget as HTMLElement;
-    const y = e.clientY - box.getBoundingClientRect().top + box.offsetTop;
+    const y = clientY - box.getBoundingClientRect().top + box.offsetTop;
     let to = 0;
     for (const s of order) {
       if (s === "you") continue;
@@ -94,6 +95,20 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
     }
     if (to !== youAt) moveYou(to);
   };
+  const onDragOver = (e: DragEvent) => {
+    if (!dragging) return;
+    e.preventDefault();
+    placeAt(e.clientY);
+  };
+
+  // on touch, the row follows your finger as soon as you move it
+  const touch = useTouchDrag(
+    { onStart: () => setDragging(true), onEnd: () => setDragging(false) },
+    0,
+  );
+  useTouchDrop((_, y) => {
+    if (touch.active()) placeAt(y);
+  });
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-6 overflow-x-clip px-3 py-6 sm:gap-8 sm:p-8">
@@ -115,6 +130,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
 
       <div className="panel w-full max-w-4xl p-4 sm:p-6">
         <div
+          ref={list}
           className="@container space-y-4 @3xl:space-y-3"
           onDragOver={onDragOver}
           onDrop={(e) => e.preventDefault()}
@@ -128,7 +144,9 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                   draggable
                   tabIndex={0}
                   aria-label={`Your seat, seat ${pos + 1}. Drag or use arrow keys to move.`}
+                  onTouchStart={touch.onTouchStart}
                   onDragStart={(e) => {
+                    if (touch.active()) return e.preventDefault();
                     e.dataTransfer.effectAllowed = "move";
                     e.dataTransfer.setData("text/plain", "you");
                     setDragging(true);
@@ -144,7 +162,7 @@ export default function SetupScreen({ onStart, error, loading }: Props) {
                     }
                   }}
                   aria-describedby="tip-you"
-                  className={`group/tip group relative flex cursor-grab items-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 ring-1 ring-gold-400/40 transition outline-none select-none hover:ring-gold-300/70 focus-visible:ring-2 focus-visible:ring-gold-300 active:cursor-grabbing ${dragging ? "opacity-60 ring-2 ring-gold-300" : ""}`}
+                  className={`group/tip group relative flex cursor-grab items-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 ring-1 ring-gold-400/40 touch-none transition outline-none select-none [-webkit-touch-callout:none] hover:ring-gold-300/70 focus-visible:ring-2 focus-visible:ring-gold-300 active:cursor-grabbing ${dragging ? "opacity-60 ring-2 ring-gold-300" : ""}`}
                 >
                   <span className="material-symbols-outlined -ml-1 text-stone-500 transition group-hover:text-gold-300">
                     drag_indicator

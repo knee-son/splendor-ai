@@ -5,6 +5,7 @@ import {
   cardArt,
   type Card as CardType,
 } from "@/lib/splendor";
+import { useTouchDrag } from "@/lib/touchDrag";
 import { CostPip } from "./Token";
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
   hint?: boolean;
   selected?: boolean;
   onClick?: () => void;
-  /** makes the card draggable (HTML drag and drop) */
+  /** makes the card draggable (HTML drag and drop, or a long press on touch) */
   onDragStart?: () => void;
   onDragEnd?: () => void;
   children?: React.ReactNode;
@@ -35,6 +36,9 @@ export default function Card({
   className = "",
 }: Props) {
   const style = { height, aspectRatio: "4 / 5.4" } as React.CSSProperties;
+  const touch = useTouchDrag(
+    onDragStart ? { onStart: onDragStart, onEnd: onDragEnd } : undefined,
+  );
 
   if (!card) {
     return (
@@ -59,9 +63,11 @@ export default function Card({
           : undefined
       }
       draggable={!!onDragStart}
+      onTouchStart={onDragStart ? touch.onTouchStart : undefined}
       onDragStart={
         onDragStart
           ? (e) => {
+              if (touch.active()) return e.preventDefault();
               e.dataTransfer.effectAllowed = "move";
               e.dataTransfer.setData("text/plain", String(card.id));
               onDragStart();
@@ -70,7 +76,7 @@ export default function Card({
       }
       onDragEnd={onDragEnd}
       style={style}
-      className={`group relative shrink-0 overflow-hidden rounded-xl bg-velvet-800 transition duration-200 [container-type:size]
+      className={`group relative shrink-0 overflow-hidden rounded-xl bg-velvet-800 transition duration-200 select-none [-webkit-touch-callout:none] [container-type:size]
         ${onClick ? "cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_30px_-10px_rgba(0,0,0,.9)]" : ""}
         ${selected ? "-translate-y-1.5 ring-2 ring-gold-300" : ""}
         ${hint ? "hint-glow" : ""}
@@ -144,12 +150,16 @@ export function CardBack({
   height?: number | string;
   count?: number;
   onClick?: () => void;
-  /** makes the pile draggable (HTML drag and drop), for a blind reserve */
+  /** makes the pile draggable (HTML drag and drop, or a long press on
+   *  touch), for a blind reserve */
   onDragStart?: () => void;
   onDragEnd?: () => void;
   hint?: boolean;
   className?: string;
 }) {
+  const touch = useTouchDrag(
+    onDragStart ? { onStart: onDragStart, onEnd: onDragEnd } : undefined,
+  );
   return (
     <div
       onClick={
@@ -161,9 +171,11 @@ export function CardBack({
           : undefined
       }
       draggable={!!onDragStart}
+      onTouchStart={onDragStart ? touch.onTouchStart : undefined}
       onDragStart={
         onDragStart
           ? (e) => {
+              if (touch.active()) return e.preventDefault();
               e.dataTransfer.effectAllowed = "move";
               e.dataTransfer.setData("text/plain", `deck:${tier}`);
               onDragStart();
@@ -172,7 +184,7 @@ export function CardBack({
       }
       onDragEnd={onDragEnd}
       style={{ height, aspectRatio: "4 / 5.4" }}
-      className={`relative shrink-0 overflow-hidden rounded-xl ring-1 ring-black/60 shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] [container-type:size] ${onClick ? "cursor-pointer transition hover:-translate-y-1" : ""} ${hint ? "hint-glow" : ""} ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-xl ring-1 ring-black/60 select-none [-webkit-touch-callout:none] shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] [container-type:size] ${onClick ? "cursor-pointer transition hover:-translate-y-1" : ""} ${hint ? "hint-glow" : ""} ${className}`}
     >
       <img
         src={CARD_BACKS[tier] ?? CARD_BACKS[1]}
