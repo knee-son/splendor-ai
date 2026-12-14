@@ -13,7 +13,7 @@ Backend (run from `backend/`):
 - Tests: `venv/Scripts/python -I -m pytest tests`
 - One test: `venv/Scripts/python -I -m pytest tests/test_engine.py -k <name>`
 - CLI game in the terminal: `python py/cli.py --coach`, or `--watch --bots mcts,greedy`
-- Asset and data scripts live in `py/utils/`: `downscale_images`, `generate_cards_json` and `grade_card_backs`.
+- Asset and data scripts in `py/utils/`: `./runscript <name>`, where name is `downscale_images`, `generate_cards_json` or `grade_card_backs`. Each script exposes `run()` or `main()`.
 
 Frontend (run from `frontend-ministry/`):
 - Dev server: `npm run dev`. To use the devtunnel, run `npm run dev -- --port=5174 --mode=tunnel`, which reads `.env.tunnel`.
@@ -53,4 +53,4 @@ The stack is React 19, react-router, and Tailwind v4 through `@tailwindcss/vite`
 
 ## Data
 
-`backend/metadata/cards.json` is generated from `cards_minified.json` by `backend/py/utils/generate_cards_json.py`. The source is a Scribd Splendor card list.
+`backend/metadata/cards.json` is generated from `cards_minified.json` with `./runscript generate_cards_json`. The source is a Scribd Splendor card list.
