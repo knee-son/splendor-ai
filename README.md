@@ -42,7 +42,7 @@ I've been losing too much on this game. So I came up with the idea of training A
 ### conversion
 **cards_minified.json** >> `./runscript generate_cards_json` (from `backend/`) > **cards.json**
 
-## helper app
+## utils
 ### websocat
 - https://github.com/vi/websocat/releases
 - sniff data (example):
